@@ -7,40 +7,40 @@
 <script src="https://cdn.plot.ly/plotly-2.35.0.min.js"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-         background: #0d1117; color: #c9d1d9; overflow: hidden; }
-  header { padding: 14px 24px; border-bottom: 1px solid #21262d;
+  body { font-family: var(--sans);
+         background: var(--bg); color: var(--body); overflow: hidden; }
+  header { padding: 14px 24px; border-bottom: 1px solid var(--line);
            display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
   header .titles { min-width: 0; }
   header h1 { font-size: 19px; font-weight: 600; }
-  header p { font-size: 12px; color: #8b949e; margin-top: 4px; }
-  header .repo-link { font-size: 12px; color: #8b949e; text-decoration: none;
-                      border: 1px solid #30363d; border-radius: 6px;
+  header p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  header .repo-link { font-size: 12px; color: var(--muted); text-decoration: none;
+                      border: 1px solid var(--line2); border-radius: 6px;
                       padding: 6px 10px; white-space: nowrap; flex-shrink: 0; }
-  header .repo-link:hover { color: #c9d1d9; border-color: #8b949e; }
-  .container { display: flex; height: calc(100vh - 70px); }
+  header .repo-link:hover { color: var(--body); border-color: var(--muted); }
+  .container { display: flex; height: calc(100vh - 70px - var(--ec-bar-h) - 1px); }
   .left-panels { width: 0; overflow: hidden; padding: 0;
                  display: flex; flex-direction: column; gap: 10px;
-                 border-right: 1px solid #21262d; min-height: 0;
+                 border-right: 1px solid var(--line); min-height: 0;
                  transition: width 0.25s ease; }
   .left { flex: 1; min-width: 0; padding: 12px; display: flex; flex-direction: column; }
-  .tabbar { display: flex; gap: 2px; border-bottom: 1px solid #21262d; margin-bottom: 8px; }
-  .tab { background: none; border: none; color: #8b949e; padding: 7px 16px; font-size: 13px;
+  .tabbar { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 8px; }
+  .tab { background: none; border: none; color: var(--muted); padding: 7px 16px; font-size: 13px;
          cursor: pointer; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; }
-  .tab:hover { color: #c9d1d9; background: #161b22; }
-  .tab.active { color: #58a6ff; border-bottom-color: #58a6ff; font-weight: 600; }
+  .tab:hover { color: var(--body); background: var(--panel); }
+  .tab.active { color: var(--acc); border-bottom-color: var(--acc); font-weight: 600; }
   #emb-view, #anom-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .lab-card { background: #0d1117; border: 1px solid #21262d; border-radius: 8px; padding: 8px 11px; margin-bottom: 10px; }
-  .lab-card h4 { font-size: 12px; color: #c9d1d9; margin: 0 0 6px; display: flex;
+  .lab-card { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; margin-bottom: 10px; }
+  .lab-card h4 { font-size: 12px; color: var(--body); margin: 0 0 6px; display: flex;
                  justify-content: space-between; align-items: center; font-weight: 600; }
   .lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
   .lab-rowgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0 14px; }
   .lab-row { cursor: pointer; padding: 3px 6px; border-radius: 4px; font-size: 12px;
              display: flex; justify-content: space-between; gap: 8px; }
-  .lab-row:hover { background: #1f2740; }
-  .lab-hint { font-size: 11px; color: #6e7681; margin-left: 6px; flex: 1; min-width: 120px; }
-  .lab-note { font-size: 10.5px; color: #6e7681; padding: 6px 2px 0; font-style: italic; }
-  .right { width: 440px; border-left: 1px solid #21262d; padding: 12px;
+  .lab-row:hover { background: var(--grid); }
+  .lab-hint { font-size: 11px; color: var(--faint); margin-left: 6px; flex: 1; min-width: 120px; }
+  .lab-note { font-size: 10.5px; color: var(--faint); padding: 6px 2px 0; font-style: italic; }
+  .right { width: 440px; border-left: 1px solid var(--line); padding: 12px;
            display: flex; flex-direction: column; gap: 10px; min-height: 0; }
   /* Auto-show left-side panels above 1400 px viewport width. */
   @media (min-width: 1400px) {
@@ -54,9 +54,9 @@
   body.force-left-panels .left-panels { width: 380px; padding: 12px; }
   body.hide-left-panels .left-panels  { width: 0;     padding: 0;     border-right: none; }
   /* Drag-resize handles between panels — persists user width to localStorage. */
-  .resizer { width: 4px; background: #21262d; cursor: col-resize; flex-shrink: 0;
+  .resizer { width: 4px; background: var(--line); cursor: col-resize; flex-shrink: 0;
              transition: background 0.15s ease; touch-action: none; }
-  .resizer:hover, .resizer.dragging { background: #58a6ff; }
+  .resizer:hover, .resizer.dragging { background: var(--acc); }
   /* Hide left resizer when the left panel is collapsed (mirrors panel visibility). */
   body.hide-left-panels #resizer-left { display: none; }
   @media (max-width: 1399px) {
@@ -66,106 +66,106 @@
   body.cols-resizing .left-panels { transition: none !important; }
   body.cols-resizing { cursor: col-resize; user-select: none; }
   .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
-  .controls label { font-size: 12px; color: #8b949e; }
-  .controls select { background: #161b22; color: #c9d1d9; border: 1px solid #30363d;
+  .controls label { font-size: 12px; color: var(--muted); }
+  .controls select { background: var(--panel); color: var(--body); border: 1px solid var(--line2);
                      border-radius: 4px; padding: 3px 8px; font-size: 12px; }
   #scatter { width: 100%; flex: 1; min-height: 0; }
-  .info-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px;
+  .info-card { background: var(--panel); border: 1px solid var(--line2); border-radius: 8px;
                padding: 12px; flex-shrink: 0; }
-  .info-card h3 { font-size: 13px; color: #58a6ff; margin-bottom: 6px; }
+  .info-card h3 { font-size: 13px; color: var(--acc); margin-bottom: 6px; }
   .info-row { display: flex; justify-content: space-between; font-size: 12px;
               padding: 2px 0; }
-  .info-label { color: #8b949e; }
-  .info-value { color: #c9d1d9; font-family: "SF Mono", Menlo, monospace; }
-  .panel { background: #0d1117; border: 1px solid #21262d; border-radius: 8px;
+  .info-label { color: var(--muted); }
+  .info-value { color: var(--body); font-family: var(--mono); }
+  .panel { background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
            padding: 6px; flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .panel-title { font-size: 11px; color: #8b949e; text-transform: uppercase;
+  .panel-title { font-size: 11px; color: var(--muted); text-transform: uppercase;
                  letter-spacing: 0.05em; padding: 4px 6px 0;
                  display: flex; align-items: center; gap: 8px; }
   .panel-title > .panel-title-text { flex: 1; }
   .panel-plot { width: 100%; flex: 1; min-height: 0; }
   .placeholder { display: flex; align-items: center; justify-content: center;
-                 height: 100%; color: #484f58; font-size: 12px; text-align: center;
+                 height: 100%; color: var(--faint); font-size: 12px; text-align: center;
                  line-height: 1.5; padding: 20px; }
   #loading { position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-             background: #0d1117; display: flex; align-items: center;
+             background: var(--bg); display: flex; align-items: center;
              justify-content: center; z-index: 100; font-size: 16px; }
-  .legend-note { font-size: 11px; color: #484f58; padding: 4px 6px 0; }
-  .controls input[type="text"] { background: #161b22; color: #c9d1d9;
-    border: 1px solid #30363d; border-radius: 4px; padding: 3px 8px;
-    font-size: 12px; width: 130px; font-family: "SF Mono", Menlo, monospace; }
-  .controls button { background: #161b22; color: #c9d1d9;
-    border: 1px solid #30363d; border-radius: 4px; padding: 3px 10px;
+  .legend-note { font-size: 11px; color: var(--faint); padding: 4px 6px 0; }
+  .controls input[type="text"] { background: var(--panel); color: var(--body);
+    border: 1px solid var(--line2); border-radius: 4px; padding: 3px 8px;
+    font-size: 12px; width: 130px; font-family: var(--mono); }
+  .controls button { background: var(--panel); color: var(--body);
+    border: 1px solid var(--line2); border-radius: 4px; padding: 3px 10px;
     font-size: 12px; cursor: pointer; }
-  .controls button:hover { border-color: #58a6ff; color: #58a6ff; }
+  .controls button:hover { border-color: var(--acc); color: var(--acc); }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.6);
     display: none; align-items: center; justify-content: center; z-index: 200; }
   .modal-backdrop.open { display: flex; }
-  .modal { background: #161b22; border: 1px solid #30363d; border-radius: 10px;
+  .modal { background: var(--panel); border: 1px solid var(--line2); border-radius: 10px;
     max-width: 720px; width: 92%; max-height: 80vh; overflow-y: auto;
     padding: 20px 24px; }
-  .modal h2 { font-size: 16px; color: #58a6ff; margin-bottom: 12px; }
+  .modal h2 { font-size: 16px; color: var(--acc); margin-bottom: 12px; }
   .modal .bio { display: grid; grid-template-columns: 80px 1fr; gap: 6px 14px;
     font-size: 13px; line-height: 1.5; }
-  .modal .bio-key { color: #c9d1d9; font-family: "SF Mono", Menlo, monospace;
+  .modal .bio-key { color: var(--body); font-family: var(--mono);
     font-weight: 600; }
-  .modal .bio-val { color: #8b949e; }
-  .modal-close { float: right; cursor: pointer; color: #8b949e; font-size: 20px;
+  .modal .bio-val { color: var(--muted); }
+  .modal-close { float: right; cursor: pointer; color: var(--muted); font-size: 20px;
     line-height: 1; padding-left: 16px; }
-  .modal-close:hover { color: #c9d1d9; }
+  .modal-close:hover { color: var(--body); }
   .arch-diagram { display: flex; flex-direction: column; align-items: center; gap: 6px;
     margin-top: 8px; }
-  .arch-box { background: #0d1117; border: 1px solid #30363d; border-radius: 6px;
-    padding: 8px 14px; text-align: center; font-size: 13px; color: #c9d1d9;
+  .arch-box { background: var(--bg); border: 1px solid var(--line2); border-radius: 6px;
+    padding: 8px 14px; text-align: center; font-size: 13px; color: var(--body);
     min-width: 320px; }
-  .arch-sub { color: #8b949e; font-size: 11px; }
-  .arch-arrow { color: #6e7681; font-size: 18px; line-height: 1; }
-  .arch-input { border-color: #58a6ff; }
+  .arch-sub { color: var(--muted); font-size: 11px; }
+  .arch-arrow { color: var(--faint); font-size: 18px; line-height: 1; }
+  .arch-input { border-color: var(--acc); }
   .arch-embed, .arch-trans { border-color: #3aa53a; }
   .arch-trans { border-width: 2px; }
   .arch-pool { border-color: #d29922; }
-  .arch-zsig { border-color: #58a6ff; }
+  .arch-zsig { border-color: var(--acc); }
   .arch-zqual { border-color: #f85149; }
   .arch-split { display: flex; gap: 200px; }
-  .arch-split-arrow { color: #6e7681; font-size: 18px; }
+  .arch-split-arrow { color: var(--faint); font-size: 18px; }
   .arch-heads { display: flex; gap: 14px; }
   .arch-heads .arch-box { min-width: 150px; }
-  .arch-caption { font-size: 12px; color: #8b949e; margin-top: 14px;
+  .arch-caption { font-size: 12px; color: var(--muted); margin-top: 14px;
     line-height: 1.5; }
-  .arch-caption code { font-family: "SF Mono", Menlo, monospace;
-    background: #0d1117; padding: 1px 5px; border-radius: 3px; color: #c9d1d9; }
+  .arch-caption code { font-family: var(--mono);
+    background: var(--bg); padding: 1px 5px; border-radius: 3px; color: var(--body); }
   /* Compact architecture mini-diagram (left panel) */
   .arch-mini-grid { display: flex; flex-direction: column; align-items: center;
     gap: 3px; padding: 6px 4px; }
-  .arch-mini-box { background: #0d1117; border: 1px solid #30363d;
+  .arch-mini-box { background: var(--bg); border: 1px solid var(--line2);
     border-radius: 4px; padding: 4px 8px; text-align: center;
-    font-size: 11px; color: #c9d1d9; min-width: 80%; }
-  .arch-mini-sub { color: #8b949e; font-size: 10px; }
-  .arch-mini-arrow { color: #6e7681; font-size: 12px; line-height: 1; }
-  .arch-mini-input { border-color: #58a6ff; }
+    font-size: 11px; color: var(--body); min-width: 80%; }
+  .arch-mini-sub { color: var(--muted); font-size: 10px; }
+  .arch-mini-arrow { color: var(--faint); font-size: 12px; line-height: 1; }
+  .arch-mini-input { border-color: var(--acc); }
   .arch-mini-embed { border-color: #3aa53a; }
   .arch-mini-trans { border-color: #3aa53a; padding: 2px 6px;
-    font-family: "SF Mono", Menlo, monospace; }
+    font-family: var(--mono); }
   .arch-mini-pool { border-color: #d29922; }
-  .arch-mini-zsig { border-color: #58a6ff; }
+  .arch-mini-zsig { border-color: var(--acc); }
   .arch-mini-zqual { border-color: #f85149; }
   .arch-mini-stack { display: flex; flex-direction: column; gap: 2px;
     width: 80%; }
-  .arch-mini-split { color: #6e7681; font-size: 11px; padding: 0 30%; }
+  .arch-mini-split { color: var(--faint); font-size: 11px; padding: 0 30%; }
   .arch-mini-heads { display: flex; gap: 4px; width: 80%; }
   .arch-mini-heads .arch-mini-box { flex: 1; min-width: 0; padding: 4px; }
   .arch-mini-active { background: rgba(88, 166, 255, 0.15);
-    border-color: #58a6ff !important; box-shadow: 0 0 0 1px #58a6ff inset; }
-  .arch-mini-box[data-layer]:hover { background: #161b22; }
-  .knn-chip { font-size: 11px; color: #c9d1d9; cursor: pointer;
-    border: 1px solid var(--chip, #30363d); border-left: 3px solid var(--chip, #30363d);
-    background: #0d1117; border-radius: 3px; padding: 2px 7px;
-    font-family: "SF Mono", Menlo, monospace; }
-  .knn-chip:hover { background: #161b22; }
+    border-color: var(--acc) !important; box-shadow: 0 0 0 1px var(--acc) inset; }
+  .arch-mini-box[data-layer]:hover { background: var(--panel); }
+  .knn-chip { font-size: 11px; color: var(--body); cursor: pointer;
+    border: 1px solid var(--chip, var(--line2)); border-left: 3px solid var(--chip, var(--line2));
+    background: var(--bg); border-radius: 3px; padding: 2px 7px;
+    font-family: var(--mono); }
+  .knn-chip:hover { background: var(--panel); }
   .panel-tools { margin-left: auto; display: flex; gap: 2px; align-items: center; }
-  .panel-btn { background: transparent; border: none; color: #6e7681;
+  .panel-btn { background: transparent; border: none; color: var(--faint);
     cursor: pointer; font-size: 13px; padding: 0 4px; line-height: 1; }
-  .panel-btn:hover { color: #c9d1d9; }
+  .panel-btn:hover { color: var(--body); }
   /* Collapsed: hide plot + note, keep title only.
      !important is needed to override the inline `display: flex` on
      panels whose body uses flex layout (e.g. probe meter, kNN strip). */
@@ -182,10 +182,10 @@
   /* "Restore" toolbar at the top of the right column */
   .restore-bar { display: none; flex-wrap: wrap; gap: 4px; padding: 4px 0; }
   .restore-bar.has-hidden { display: flex; }
-  .restore-chip { font-size: 11px; color: #8b949e; cursor: pointer;
-    border: 1px dashed #30363d; background: transparent; border-radius: 3px;
+  .restore-chip { font-size: 11px; color: var(--muted); cursor: pointer;
+    border: 1px dashed var(--line2); background: transparent; border-radius: 3px;
     padding: 2px 8px; }
-  .restore-chip:hover { color: #c9d1d9; border-color: #58a6ff; }
+  .restore-chip:hover { color: var(--body); border-color: var(--acc); }
 
   /* ─── Wide screens (presentation / 55" Vibe Board) ─────────────────
      Above ~1600px the right column gains breathing room and lays its
@@ -218,7 +218,19 @@
     header p  { font-size: 15px; }
     .panel-title { font-size: 13px; }
   }
+  /* Phones and narrow windows: stack the columns and let the page scroll. */
+  @media (max-width: 860px) {
+    body { overflow: auto; }
+    header { flex-wrap: wrap; padding: 12px 14px; }
+    .container { flex-direction: column; height: auto; }
+    .left-panels, .resizer { display: none !important; }
+    .left { min-height: 76vh; padding: 10px; }
+    .right { width: auto !important; border-left: 0; border-top: 1px solid var(--line); }
+    .right > .panel { min-height: 260px; }
+  }
 </style>
+<link rel="stylesheet" href="/assets/kit.css">
+<script src="/assets/kit.js" data-demo="ZTF embedding explorer" data-code="https://github.com/emmachickles/ztf-embedding-demo" data-wide></script>
 </head>
 <body>
 
@@ -241,23 +253,23 @@
       <div class="panel-title"><span>Probe accuracy of selected layer</span></div>
       <div id="probe-meter" class="panel-plot" style="display: flex; flex-direction: column; padding: 12px;">
         <div id="probe-meter-bignum" style="font-size: 38px; font-weight: 600;
-                                            color: #58a6ff; line-height: 1;">—</div>
-        <div id="probe-meter-sub" style="font-size: 11px; color: #8b949e;
+                                            color: var(--acc); line-height: 1;">—</div>
+        <div id="probe-meter-sub" style="font-size: 11px; color: var(--muted);
                                          margin-top: 4px;">no layer selected</div>
         <div id="probe-meter-bar" style="margin-top: 10px; height: 8px;
-                                         background: #21262d; border-radius: 4px;
+                                         background: var(--line); border-radius: 4px;
                                          overflow: hidden; position: relative;">
           <div id="probe-meter-fill" style="position: absolute; top: 0; left: 0;
-            height: 100%; width: 0; background: linear-gradient(90deg,#39434f,#58a6ff);
+            height: 100%; width: 0; background: linear-gradient(90deg,var(--ramp2),var(--acc));
             transition: width 0.6s cubic-bezier(.2,.7,.2,1);"></div>
         </div>
         <div id="probe-meter-tickbar" style="margin-top: 4px; font-size: 10px;
-                                              color: #6e7681; display: flex;
+                                              color: var(--faint); display: flex;
                                               justify-content: space-between;">
           <span>0%</span><span>chance (1/11)</span><span>100%</span>
         </div>
         <div id="probe-meter-context" style="margin-top: 12px; font-size: 11px;
-                                             color: #8b949e; line-height: 1.5;">
+                                             color: var(--muted); line-height: 1.5;">
         </div>
       </div>
     </div>
@@ -419,17 +431,17 @@
     <div class="panel" data-name="Top anomalies" id="anom-panel" style="display:none">
       <div class="panel-title"><span id="anom-panel-title">Top anomalies</span></div>
       <style>#anom-list .anom-row{cursor:pointer;padding:2px 6px;border-radius:4px}
-        #anom-list .anom-row:hover{background:#1f2740}</style>
+        #anom-list .anom-row:hover{background:var(--grid)}</style>
       <div id="anom-list" style="max-height:260px;overflow:auto;padding:4px 0;font-size:12px"></div>
     </div>
     <div class="panel" data-name="Light curve">
       <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center; padding-right: 6px;">
         <span>Light curve</span>
         <span style="text-transform: none; letter-spacing: 0;">
-          <label style="font-size: 11px; color: #8b949e;">
+          <label style="font-size: 11px; color: var(--muted);">
             <input type="radio" name="lc-view" value="folded" checked> phase-folded
           </label>
-          <label style="font-size: 11px; color: #8b949e; margin-left: 8px;">
+          <label style="font-size: 11px; color: var(--muted); margin-left: 8px;">
             <input type="radio" name="lc-view" value="raw"> raw
           </label>
         </span>
@@ -440,7 +452,7 @@
     <div class="panel collapsed" data-name="HR diagram">
       <div class="panel-title" style="display: flex; justify-content: space-between; align-items: center; padding-right: 6px;">
         <span>Gaia HR diagram</span>
-        <label style="font-size: 11px; color: #8b949e; text-transform: none; letter-spacing: 0;">
+        <label style="font-size: 11px; color: var(--muted); text-transform: none; letter-spacing: 0;">
           <input type="checkbox" id="hr-iso"> per-class isolines
         </label>
       </div>
@@ -477,7 +489,7 @@
   <div class="modal" style="max-width: 480px;">
     <span class="modal-close" id="presets-close">&times;</span>
     <h2>Canonical examples</h2>
-    <p style="font-size: 12px; color: #8b949e; margin-bottom: 12px;">
+    <p style="font-size: 12px; color: var(--muted); margin-bottom: 12px;">
       A representative source per variability class. Click to jump.
     </p>
     <div id="presets-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;"></div>
@@ -490,26 +502,26 @@
     <h2>Keyboard shortcuts &amp; tips</h2>
     <div style="display: grid; grid-template-columns: 100px 1fr; gap: 6px 14px;
                 font-size: 13px; line-height: 1.5;">
-      <div class="bio-key" style="color:#c9d1d9">Space</div>
+      <div class="bio-key" style="color:var(--body)">Space</div>
       <div class="bio-val">jump to a random source</div>
-      <div class="bio-key" style="color:#c9d1d9">e</div>
+      <div class="bio-key" style="color:var(--body)">e</div>
       <div class="bio-val">open the canonical-examples picker</div>
-      <div class="bio-key" style="color:#c9d1d9">v</div>
+      <div class="bio-key" style="color:var(--body)">v</div>
       <div class="bio-val">cycle UMAP → RA/Dec → Galaxy view</div>
-      <div class="bio-key" style="color:#c9d1d9">k</div>
+      <div class="bio-key" style="color:var(--body)">k</div>
       <div class="bio-val">toggle Highlight kNN</div>
-      <div class="bio-key" style="color:#c9d1d9">i</div>
+      <div class="bio-key" style="color:var(--body)">i</div>
       <div class="bio-val">toggle HR per-class isolines</div>
-      <div class="bio-key" style="color:#c9d1d9">m</div>
+      <div class="bio-key" style="color:var(--body)">m</div>
       <div class="bio-val">open the architecture diagram</div>
-      <div class="bio-key" style="color:#c9d1d9">c</div>
+      <div class="bio-key" style="color:var(--body)">c</div>
       <div class="bio-val">open the confusion matrix</div>
-      <div class="bio-key" style="color:#c9d1d9">b</div>
+      <div class="bio-key" style="color:var(--body)">b</div>
       <div class="bio-val">open the class-info modal</div>
-      <div class="bio-key" style="color:#c9d1d9">Esc</div>
+      <div class="bio-key" style="color:var(--body)">Esc</div>
       <div class="bio-val">close any open modal</div>
     </div>
-    <p style="font-size: 12px; color: #8b949e; margin-top: 14px;">
+    <p style="font-size: 12px; color: var(--muted); margin-top: 14px;">
       Click a point in the UMAP scatter to inspect it. The right column
       panels each have a × button to collapse and a ⛶ button (LC only)
       to maximize. URL hash <code>#&lt;idx&gt;</code> deep-links to a
@@ -522,11 +534,11 @@
   <div class="modal" style="max-width: 720px;">
     <span class="modal-close" id="cm-close">&times;</span>
     <h2>Linear-probe confusion matrix</h2>
-    <p style="font-size: 12px; color: #8b949e; margin-bottom: 8px;">
+    <p style="font-size: 12px; color: var(--muted); margin-bottom: 8px;">
       Logistic-regression probe on z_sig (5-fold CV). Click any cell to
       open the sources that fell in (true row × predicted column).
     </p>
-    <div id="cm-summary" style="font-size: 12px; color: #c9d1d9; margin-bottom: 8px;"></div>
+    <div id="cm-summary" style="font-size: 12px; color: var(--body); margin-bottom: 8px;"></div>
     <div id="cm-plot" style="width: 100%; height: 460px;"></div>
   </div>
 </div>
@@ -597,7 +609,7 @@
   <div class="modal" style="max-width: 980px;">
     <span class="modal-close" id="period-anim-close">&times;</span>
     <h2>Why we phase fold</h2>
-    <p style="font-size: 13px; color: #8b949e; margin-bottom: 6px;">
+    <p style="font-size: 13px; color: var(--muted); margin-bottom: 6px;">
       ZTF visits the same patch of sky at irregular times — every few nights, gaps
       in bad weather, blocked by the Sun for months. Watching the data accumulate
       in <strong>real time</strong> (left) it looks like noise. Folding each
@@ -605,15 +617,15 @@
       hiding underneath.
     </p>
     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-      <div id="period-anim-raw" style="height: 320px; background: #0d1117; border: 1px solid #21262d; border-radius: 4px;"></div>
-      <div id="period-anim-fold" style="height: 320px; background: #0d1117; border: 1px solid #21262d; border-radius: 4px;"></div>
+      <div id="period-anim-raw" style="height: 320px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px;"></div>
+      <div id="period-anim-fold" style="height: 320px; background: var(--bg); border: 1px solid var(--line); border-radius: 4px;"></div>
     </div>
     <div style="display: flex; gap: 12px; align-items: center; margin-top: 10px;">
       <button id="period-anim-play" class="panel-btn"
-              style="border: 1px solid #30363d; padding: 4px 12px; font-size: 12px; cursor: pointer;">▶ Play</button>
+              style="border: 1px solid var(--line2); padding: 4px 12px; font-size: 12px; cursor: pointer;">▶ Play</button>
       <button id="period-anim-restart" class="panel-btn"
-              style="border: 1px solid #30363d; padding: 4px 12px; font-size: 12px; cursor: pointer;">↻ Restart</button>
-      <span id="period-anim-status" style="font-size: 12px; color: #6e7681;"></span>
+              style="border: 1px solid var(--line2); padding: 4px 12px; font-size: 12px; cursor: pointer;">↻ Restart</button>
+      <span id="period-anim-status" style="font-size: 12px; color: var(--faint);"></span>
     </div>
     <p class="arch-caption" style="margin-top: 8px;">
       Example: an RR Lyrae pulsator — surface oscillates with P = 0.539 d, 196 ZTF observations
@@ -622,6 +634,21 @@
   </div>
 </div>
 
+<script>
+// Colours come from the shared kit (/assets/kit.css). TC.<name> reads the current theme's value.
+const TC = new Proxy({}, { get: (_, k) => EC.color(k) });
+const GLOW = {
+  dark:  ["rgba(13, 17, 23, 0)", "rgba(70, 70, 75, 0.18)", "rgba(115, 115, 120, 0.30)", "rgba(160, 160, 165, 0.40)", "rgba(210, 210, 215, 0.55)"],
+  light: ["rgba(255, 255, 255, 0)", "rgba(150, 152, 160, 0.14)", "rgba(110, 112, 120, 0.22)", "rgba(70, 72, 80, 0.30)", "rgba(30, 32, 40, 0.40)"],
+};
+// When the theme changes, recolour every figure already drawn, in place.
+document.addEventListener("ec-theme", (e) => {
+  const map = Object.assign({}, e.detail.map), from = e.detail.theme === "dark" ? "light" : "dark";
+  GLOW[from].forEach((c, i) => { map[c.toLowerCase()] = GLOW[e.detail.theme][i]; });
+  map[from === "dark" ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.6)"] = from === "dark" ? "rgba(255,255,255,0.6)" : "rgba(0,0,0,0.4)";
+  EC.replot(map);
+});
+</script>
 <script>
 // ── Color palette for var_types (Plotly D3 qualitative ordering) ──
 const VAR_TYPE_COLORS = {
@@ -722,7 +749,7 @@ async function init() {
   // Left-side panels (only render if data available; element exists either way)
   if (probePredictions) {
     drawConfusionMatrix({ divId: "cm-panel-plot", summaryDivId: "cm-panel-note",
-                          axisLabels: false, bg: "#0d1117" });
+                          axisLabels: false, bg: TC.bg });
     drawClassDistribution();
   }
   drawArchMini();
@@ -815,8 +842,8 @@ async function init() {
     const btn = document.createElement("button");
     btn.className = "panel-btn";
     btn.style.cssText = `padding: 6px 8px; text-align: left;
-      border: 1px solid var(--c, #30363d); border-left: 3px solid var(--c, #30363d);
-      background: #0d1117; color: #c9d1d9; cursor: pointer; font-size: 12px;`;
+      border: 1px solid var(--c, var(--line2)); border-left: 3px solid var(--c, var(--line2));
+      background: var(--bg); color: var(--body); cursor: pointer; font-size: 12px;`;
     btn.style.setProperty("--c", VAR_TYPE_COLORS[cls] || "#888");
     btn.textContent = `${cls} #${idx}`;
     btn.title = VAR_TYPE_BIOS[cls] || "";
@@ -1017,7 +1044,7 @@ async function init() {
       return;
     }
     document.getElementById("cm-modal").classList.add("open");
-    drawConfusionMatrix({ divId: "cm-plot", summaryDivId: "cm-summary", axisLabels: true, bg: "#161b22" });
+    drawConfusionMatrix({ divId: "cm-plot", summaryDivId: "cm-summary", axisLabels: true, bg: TC.panel });
   });
   document.getElementById("cm-close").addEventListener("click", () => {
     document.getElementById("cm-modal").classList.remove("open");
@@ -1281,8 +1308,8 @@ function renderKnnList(src) {
     return `<span class="knn-chip" data-idx="${np.idx}" style="--chip:${color};">${np.var_type}</span>`;
   }).join("");
   return `
-    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed #30363d;">
-      <div style="font-size: 11px; color: #8b949e; margin-bottom: 4px;">z_sig nearest neighbors</div>
+    <div style="margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line2);">
+      <div style="font-size: 11px; color: var(--muted); margin-bottom: 4px;">z_sig nearest neighbors</div>
       <div id="knn-chips" style="display: flex; flex-wrap: wrap; gap: 4px;">${chips}</div>
     </div>
   `;
@@ -1378,7 +1405,7 @@ function updateProbeMeter(layer) {
   }
   const acc = perLayerProbe.balanced_accuracy[i];
   big.textContent = (acc * 100).toFixed(1) + "%";
-  big.style.color = "#58a6ff";
+  big.style.color = "var(--acc)";
   sub.textContent = `${layer} · ${perLayerProbe.n_classes}-class CV · ${perLayerProbe.n_sources.toLocaleString()} sources`;
   fill.style.width = (acc * 100).toFixed(1) + "%";
   if (ctx) {
@@ -1436,14 +1463,14 @@ function drawFourierFreqs() {
     {
       x: initP, y: initP.map(() => 1),
       mode: "markers", type: "scatter",
-      marker: { symbol: "line-ns", size: 14, color: "#39434f", line: { width: 1.5, color: "#39434f" } },
+      marker: { symbol: "line-ns", size: 14, color: TC.ramp2, line: { width: 1.5, color: TC.ramp2 } },
       name: "initial (log-spaced)",
       hovertemplate: "P=%{x:.4f} d<extra>initial</extra>",
     },
     {
       x: learnedP, y: learnedP.map(() => 0),
       mode: "markers", type: "scatter",
-      marker: { symbol: "line-ns", size: 14, color: "#58a6ff", line: { width: 1.5, color: "#58a6ff" } },
+      marker: { symbol: "line-ns", size: 14, color: TC.acc, line: { width: 1.5, color: TC.acc } },
       name: "learned",
       hovertemplate: "P=%{x:.4f} d<extra>learned</extra>",
     },
@@ -1469,18 +1496,18 @@ function drawFourierFreqs() {
       xref: "x", yref: "paper", x: Math.sqrt(lo * hi), y: 0.95,
       yanchor: "top",
       text: label, showarrow: false,
-      font: { size: 9, color: "#8b949e" },
+      font: { size: 9, color: TC.muted },
     });
   }
   Plotly.newPlot(div, traces, {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#161b22",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.panel,
     margin: { l: 10, r: 10, t: 12, b: 35 },
     xaxis: { title: "Period encoded (d)", type: "log",
-             color: "#8b949e", gridcolor: "#21262d",
+             color: TC.muted, gridcolor: TC.line,
              range: [Math.log10(0.0009), Math.log10(1500)] },
     yaxis: { showticklabels: false, range: [-0.5, 1.8],
              tickvals: [0, 1], ticktext: ["learned", "initial"],
-             showgrid: false, zeroline: false, color: "#8b949e" },
+             showgrid: false, zeroline: false, color: TC.muted },
     showlegend: false,
     shapes: shapes,
     annotations: annotations,
@@ -1541,23 +1568,23 @@ function drawConfusionMatrix(opts) {
   const trace = {
     z: data.recall, x: data.classes, y: data.classes,
     type: "heatmap",
-    colorscale: [[0, "#0d1117"], [0.2, "#1f2630"], [0.5, "#39434f"],
-                 [0.7, "#58a6ff"], [1, "#79c0ff"]],
+    colorscale: [[0, TC.bg], [0.2, TC.ramp1], [0.5, TC.ramp2],
+                 [0.7, TC.acc], [1, TC.acc2]],
     colorbar: { title: "recall", thickness: 10, len: 0.8,
-                tickfont: {color: "#8b949e", size: 10},
-                titlefont: {color: "#c9d1d9", size: 10} },
+                tickfont: {color: TC.muted, size: 10},
+                titlefont: {color: TC.body, size: 10} },
     hovertemplate: "true=%{y}<br>pred=%{x}<br>recall=%{z:.3f}<extra></extra>",
   };
   const labelOn = opts.axisLabels !== false;
-  const bg = opts.bg || "#161b22";
+  const bg = opts.bg || TC.panel;
   const layout = {
     paper_bgcolor: bg, plot_bgcolor: bg,
     margin: {l: 60, r: 50, t: 6, b: 60},
-    xaxis: { title: labelOn ? "Predicted class" : "", color: "#8b949e",
-             gridcolor: "#21262d", tickangle: -35,
+    xaxis: { title: labelOn ? "Predicted class" : "", color: TC.muted,
+             gridcolor: TC.line, tickangle: -35,
              tickfont: {size: 10} },
-    yaxis: { title: labelOn ? "True class" : "", color: "#8b949e",
-             gridcolor: "#21262d", autorange: "reversed",
+    yaxis: { title: labelOn ? "True class" : "", color: TC.muted,
+             gridcolor: TC.line, autorange: "reversed",
              tickfont: {size: 10} },
   };
   Plotly.newPlot(div, [trace], layout, {responsive: true, displayModeBar: false});
@@ -1600,19 +1627,19 @@ function drawClassDistribution() {
   };
   const traceF1 = {
     x: f1, y: sorted, type: "scatter", mode: "markers",
-    marker: { color: colors, size: 8, line: {color: "#fff", width: 1.2}, symbol: "diamond" },
+    marker: { color: colors, size: 8, line: {color: TC.ink, width: 1.2}, symbol: "diamond" },
     name: "F1",
     hovertemplate: "%{y}: F1=%{x:.2f}<extra></extra>",
     xaxis: "x2", yaxis: "y",
   };
   const layout = {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#161b22",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.panel,
     margin: {l: 60, r: 12, t: 26, b: 30},
-    xaxis: { title: "count", domain: [0, 0.55], color: "#8b949e", gridcolor: "#21262d",
+    xaxis: { title: "count", domain: [0, 0.55], color: TC.muted, gridcolor: TC.line,
              tickfont: {size: 10}, type: "log" },
-    xaxis2: { title: "F1", domain: [0.62, 1], color: "#8b949e", gridcolor: "#21262d",
+    xaxis2: { title: "F1", domain: [0.62, 1], color: TC.muted, gridcolor: TC.line,
               range: [0, 1], tickfont: {size: 10} },
-    yaxis: { color: "#8b949e", autorange: "reversed", tickfont: {size: 10} },
+    yaxis: { color: TC.muted, autorange: "reversed", tickfont: {size: 10} },
     showlegend: false,
   };
   Plotly.newPlot(div, [traceCount, traceF1], layout,
@@ -1649,7 +1676,7 @@ function showCellSources(trueClass, predClass) {
     return `<span class="knn-chip" data-idx="${np.idx}" style="--chip:${color};">#${np.idx}</span>`;
   }).join("");
   summary.innerHTML = banner + `
-    <div style="font-size:12px;color:#8b949e;margin-bottom:6px;">First 30 examples (click to navigate):</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:6px;">First 30 examples (click to navigate):</div>
     <div style="display:flex;flex-wrap:wrap;gap:4px;">${chipList}</div>
   `;
   document.getElementById("cm-modal").classList.remove("open");
@@ -1680,8 +1707,8 @@ function showLassoSummary(ids) {
       const color = VAR_TYPE_COLORS[k] || "#888";
       return `<div style="display:flex;align-items:center;gap:8px;font-size:13px;">
         <span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:${color}"></span>
-        <span style="font-family:'SF Mono',Menlo,monospace;color:#c9d1d9;min-width:60px">${k}</span>
-        <span style="color:#8b949e">${v.toLocaleString()} (${pct}%)</span>
+        <span style="font-family:'SF Mono',Menlo,monospace;color:var(--body);min-width:60px">${k}</span>
+        <span style="color:var(--muted)">${v.toLocaleString()} (${pct}%)</span>
       </div>`;
     }).join("");
 
@@ -1696,11 +1723,11 @@ function showLassoSummary(ids) {
   const mmedian = ms ? ms[Math.floor(ms.length / 2)] : null;
 
   document.getElementById("lasso-summary").innerHTML = `
-    <p style="font-size:13px;color:#8b949e;margin-bottom:10px;">Selected ${total.toLocaleString()} sources.</p>
-    <h3 style="font-size:13px;color:#58a6ff;margin:12px 0 6px;">Class composition</h3>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Selected ${total.toLocaleString()} sources.</p>
+    <h3 style="font-size:13px;color:var(--acc);margin:12px 0 6px;">Class composition</h3>
     <div style="display:flex;flex-direction:column;gap:4px;">${clsHtml}</div>
-    <h3 style="font-size:13px;color:#58a6ff;margin:14px 0 6px;">Stats</h3>
-    <div style="font-size:12px;color:#8b949e;line-height:1.6;">
+    <h3 style="font-size:13px;color:var(--acc);margin:14px 0 6px;">Stats</h3>
+    <div style="font-size:12px;color:var(--muted);line-height:1.6;">
       ${ps ? `Period: median ${pmedian.toFixed(4)} d · range ${ps[0].toFixed(4)}–${ps[ps.length-1].toFixed(4)} d` : "Period: n/a"}<br>
       ${ms ? `r mag: median ${mmedian.toFixed(2)} · range ${ms[0].toFixed(2)}–${ms[ms.length-1].toFixed(2)}` : "r mag: n/a"}
     </div>
@@ -1714,7 +1741,7 @@ function populateBioGrid() {
   const html = Object.entries(VAR_TYPE_BIOS)
     .filter(([k]) => presentTypes.has(k))
     .map(([k, v]) => {
-      const color = VAR_TYPE_COLORS[k] || "#8b949e";
+      const color = VAR_TYPE_COLORS[k] || TC.muted;
       return `<div class="bio-key" style="color:${color}">${k}</div>` +
              `<div class="bio-val">${v}</div>`;
     }).join("");
@@ -1821,11 +1848,11 @@ function galaxyBackdropTrace() {
     // Almost-transparent at low density, soft gray at the spiral arms /
     // bulge. Stays subtle so the colored sources read clearly on top.
     colorscale: [
-      [0.00, "rgba(13, 17, 23, 0)"],
-      [0.10, "rgba(70, 70, 75, 0.18)"],
-      [0.30, "rgba(115, 115, 120, 0.30)"],
-      [0.60, "rgba(160, 160, 165, 0.40)"],
-      [1.00, "rgba(210, 210, 215, 0.55)"],
+      [0.00, GLOW[EC.theme()][0]],
+      [0.10, GLOW[EC.theme()][1]],
+      [0.30, GLOW[EC.theme()][2]],
+      [0.60, GLOW[EC.theme()][3]],
+      [1.00, GLOW[EC.theme()][4]],
     ],
     showscale: false,
     hoverinfo: "skip",
@@ -1885,7 +1912,7 @@ function updateAnomalyPanel(field){
     `<div class="anom-row" data-idx="${p.idx}">${i + 1}. `
     + `<b style="color:${VAR_TYPE_COLORS[p.var_type] || '#888'}">${p.var_type}</b> #${p.idx}`
     + ` · P=${Number.isFinite(p.period) ? p.period.toFixed(3) : '—'}d`
-    + `<span style="float:right;color:#8b949e">${(p[field] ?? 0).toFixed(3)}</span></div>`).join("");
+    + `<span style="float:right;color:var(--muted)">${(p[field] ?? 0).toFixed(3)}</span></div>`).join("");
   list.querySelectorAll(".anom-row").forEach(r =>
     r.onclick = () => showSource(+r.dataset.idx));
 }
@@ -1907,7 +1934,7 @@ function labRow(p, field, rank){
   return `<div class="lab-row" data-idx="${p.idx}"><span>${tag}`
     + `<b style="color:${col}">${p.var_type}</b> #${p.idx} \u00b7 `
     + `P=${Number.isFinite(p.period) ? p.period.toFixed(3) : "\u2014"}d</span>`
-    + `<span style="color:#8b949e">${(p[field] ?? 0).toFixed(3)}</span></div>`;
+    + `<span style="color:var(--muted)">${(p[field] ?? 0).toFixed(3)}</span></div>`;
 }
 function renderAnomLab(){
   if (typeof points === "undefined" || !points) return;
@@ -1917,7 +1944,7 @@ function renderAnomLab(){
   const valid = points.filter(p => Number.isFinite(p[field]));
   const glob = [...valid].sort((a,b)=>b[field]-a[field]).slice(0,24);
   let html = `<div class="lab-card"><h4><span>\u{1F310} Global top outliers</span>`
-    + `<span style="color:#6e7681;font-weight:400">${valid.length.toLocaleString()} scored</span></h4>`
+    + `<span style="color:var(--faint);font-weight:400">${valid.length.toLocaleString()} scored</span></h4>`
     + `<div class="lab-rowgrid">${glob.map((p,i)=>labRow(p,field,i+1)).join("")}</div></div>`;
   const groups = {};
   valid.forEach(p => { const key = groupBy === "class" ? p.var_type : ("kc"+(p.kcluster ?? -1));
@@ -1930,10 +1957,10 @@ function renderAnomLab(){
     const top = [...arr].sort((a,b)=>b[field]-a[field]).slice(0,k);
     const title = groupBy === "class"
       ? `<b style="color:${VAR_TYPE_COLORS[key]||'#888'}">${key}</b>`
-      : `Region ${+key.slice(2)} <span style="color:#6e7681;font-weight:400">\u00b7 mostly `
+      : `Region ${+key.slice(2)} <span style="color:var(--faint);font-weight:400">\u00b7 mostly `
         + `<b style="color:${VAR_TYPE_COLORS[labDominant(arr)]||'#888'}">${labDominant(arr)}</b></span>`;
     return `<div class="lab-card"><h4><span>${title}</span>`
-      + `<span style="color:#6e7681;font-weight:400">n=${arr.length}</span></h4>`
+      + `<span style="color:var(--faint);font-weight:400">n=${arr.length}</span></h4>`
       + top.map((p,i)=>labRow(p,field,i+1)).join("") + `</div>`;
   }).join("") + `</div>`;
   const body = document.getElementById("anom-lab-body");
@@ -2044,7 +2071,7 @@ function renderScatter(colorBy) {
         customdata: missingPts.map(p => p.idx),
         mode: "markers", type: "scattergl",
         name: `no value (${missingPts.length.toLocaleString()})`,
-        marker: { size: 2, color: "#3a3f4a", opacity: 0.35 },
+        marker: { size: 2, color: TC.dim, opacity: 0.35 },
         hovertemplate: `${labelText}=—<extra></extra>`,
         showlegend: false,
       });
@@ -2059,7 +2086,7 @@ function renderScatter(colorBy) {
         colorscale: cscale,
         cmid: cmid,
         colorbar: { title: labelText, thickness: 12, len: 0.55,
-                    tickfont: {color: "#8b949e"}, titlefont: {color: "#c9d1d9"} },
+                    tickfont: {color: TC.muted}, titlefont: {color: TC.body} },
         reversescale: colorBy === "rmag" || colorBy === "abs_g",
       },
       hovertemplate: `${labelText}=%{marker.color:.4f}<extra></extra>`,
@@ -2130,13 +2157,13 @@ function scatterLayout() {
     });
   }
   return {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#0d1117",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.bg,
     margin: {l: 50, r: 20, t: 10, b: 40},
-    xaxis: { title: xtitle, color: "#8b949e", gridcolor: "#21262d",
-             zerolinecolor: "#21262d", range: xrange, autorange: xauto },
-    yaxis: { title: ytitle, color: "#8b949e", gridcolor: "#21262d",
-             zerolinecolor: "#21262d", range: yrange, autorange: yauto },
-    legend: {font: {color: "#c9d1d9", size: 10}, bgcolor: "rgba(0,0,0,0)"},
+    xaxis: { title: xtitle, color: TC.muted, gridcolor: TC.line,
+             zerolinecolor: TC.line, range: xrange, autorange: xauto },
+    yaxis: { title: ytitle, color: TC.muted, gridcolor: TC.line,
+             zerolinecolor: TC.line, range: yrange, autorange: yauto },
+    legend: {font: {color: TC.body, size: 10}, bgcolor: "rgba(0,0,0,0)"},
     dragmode: "pan",
     shapes: shapes,
   };
@@ -2167,7 +2194,7 @@ function buildKnnTraces(srcIdx) {
     const [x, y] = viewXY(p, currentView);
     if (x == null || y == null) continue;
     nbrXs.push(x); nbrYs.push(y);
-    nbrColors.push(VAR_TYPE_COLORS[p.var_type] || "#58a6ff");
+    nbrColors.push(VAR_TYPE_COLORS[p.var_type] || TC.acc);
     nbrIds.push(p.idx);
   }
 
@@ -2182,7 +2209,7 @@ function buildKnnTraces(srcIdx) {
       mode: "markers", type: "scatter",
       name: KNN_TRACE_TAG,
       marker: { size: 9, color: nbrColors,
-                line: { color: "#fff", width: 1 } },
+                line: { color: TC.ink, width: 1 } },
       hovertemplate: "neighbor #%{customdata}<extra></extra>",
       showlegend: false,
     });
@@ -2195,8 +2222,8 @@ function buildKnnTraces(srcIdx) {
       customdata: [src.idx],
       mode: "markers", type: "scatter",
       name: KNN_TRACE_TAG,
-      marker: { size: 18, color: "#ffffff", symbol: "star",
-                line: { color: "#0d1117", width: 2 } },
+      marker: { size: 18, color: TC.ink, symbol: "star",
+                line: { color: TC.bg, width: 2 } },
       hovertemplate: "selected #%{customdata}<extra></extra>",
       showlegend: false,
     });
@@ -2321,14 +2348,14 @@ function scatterMarkerTrace(src) {
   if (!src) return scatterMarkerEmpty();
   const [x, y] = viewXY(src, currentView);
   if (x == null || y == null) return scatterMarkerEmpty();
-  const color = VAR_TYPE_COLORS[src.var_type] || "#fff";
+  const color = VAR_TYPE_COLORS[src.var_type] || TC.ink;
   return {
     x: [x], y: [y],
     customdata: [src.idx],
     mode: "markers", type: "scatter",
     name: SCATTER_MARKER_TAG,
     marker: { size: 18, color: color, symbol: "x",
-              line: { color: "#fff", width: 2.5 } },
+              line: { color: TC.ink, width: 2.5 } },
     // hoverinfo skip + no hovertemplate so the SVG-on-top X marker
     // does not intercept clicks/hover on the underlying scattergl
     // points. (The marker is purely visual; click resolution should
@@ -2342,8 +2369,8 @@ function scatterMarkerEmpty() {
     x: [], y: [], customdata: [],
     mode: "markers", type: "scatter",
     name: SCATTER_MARKER_TAG,
-    marker: { size: 18, color: "#fff", symbol: "x",
-              line: { color: "#fff", width: 2.5 } },
+    marker: { size: 18, color: TC.ink, symbol: "x",
+              line: { color: TC.ink, width: 2.5 } },
     hoverinfo: "skip", showlegend: false,
   };
 }
@@ -2362,7 +2389,7 @@ function updateScatterMarker(src) {
     Plotly.restyle(div, { x: [[]], y: [[]] }, [idx]);
     return;
   }
-  const color = VAR_TYPE_COLORS[src.var_type] || "#fff";
+  const color = VAR_TYPE_COLORS[src.var_type] || TC.ink;
   Plotly.restyle(div, {
     x: [[x]], y: [[y]],
     customdata: [[src.idx]],
@@ -2408,7 +2435,7 @@ function redrawHR() {
   const traces = [];
   traces.push({
     z: hrGrid.log_density, x: xs, y: ys, type: "heatmap",
-    colorscale: [[0, "#0d1117"], [0.2, "#1f2630"], [0.5, "#39434f"], [1, "#a0aab5"]],
+    colorscale: [[0, TC.bg], [0.2, TC.ramp1], [0.5, TC.ramp2], [1, TC.ramp3]],
     showscale: false, hoverinfo: "skip",
   });
   if (hrIsolinesOn && hrClassDensity) {
@@ -2440,7 +2467,7 @@ function redrawHR() {
   let bp = null, ag = null, color = null;
   if (currentSource && Number.isFinite(currentSource.bp_rp) && Number.isFinite(currentSource.abs_g)) {
     bp = currentSource.bp_rp; ag = currentSource.abs_g;
-    color = VAR_TYPE_COLORS[currentSource.var_type] || "#fff";
+    color = VAR_TYPE_COLORS[currentSource.var_type] || TC.ink;
   }
   traces.push(hrMarkerTrace(bp, ag, color));
   Plotly.react(div, traces, hrLayout(), {responsive: true, displayModeBar: false});
@@ -2451,8 +2478,8 @@ function hrMarkerTrace(bp_rp, abs_g, color) {
     x: bp_rp == null ? [] : [bp_rp],
     y: abs_g == null ? [] : [abs_g],
     type: "scatter", mode: "markers",
-    marker: { size: 14, color: color || "#fff",
-              line: {color: "#fff", width: 2}, symbol: "x-thin-open" },
+    marker: { size: 14, color: color || TC.ink,
+              line: {color: TC.ink, width: 2}, symbol: "x-thin-open" },
     hovertemplate: `BP–RP=%{x:.2f}<br>abs G=%{y:.2f}<extra></extra>`,
     showlegend: false,
   };
@@ -2460,11 +2487,11 @@ function hrMarkerTrace(bp_rp, abs_g, color) {
 
 function hrLayout() {
   return {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#0d1117",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.bg,
     margin: {l: 45, r: 10, t: 4, b: 35},
-    xaxis: {title: "BP – RP", color: "#8b949e", gridcolor: "#21262d", zerolinecolor: "#21262d",
+    xaxis: {title: "BP – RP", color: TC.muted, gridcolor: TC.line, zerolinecolor: TC.line,
             range: hrGrid.x_range},
-    yaxis: {title: "Absolute G", color: "#8b949e", gridcolor: "#21262d", zerolinecolor: "#21262d",
+    yaxis: {title: "Absolute G", color: TC.muted, gridcolor: TC.line, zerolinecolor: TC.line,
             range: [hrGrid.y_range[1], hrGrid.y_range[0]]},  // inverted (brighter up)
   };
 }
@@ -2473,7 +2500,7 @@ function updateHRMarker(src) {
   const div = document.getElementById("hr-plot");
   if (!div.data || !div.data.length) return;
   const traceIdx = div.data.length - 1;  // marker is always the last trace
-  const color = VAR_TYPE_COLORS[src.var_type] || "#fff";
+  const color = VAR_TYPE_COLORS[src.var_type] || TC.ink;
   Plotly.restyle(div, {
     x: [[src.bp_rp]], y: [[src.abs_g]],
     "marker.color": color, "marker.line.color": color,
@@ -2578,30 +2605,30 @@ function drawEmptyPeriodAnim() {
     mode: "markers", type: "scatter",
     name: PERIOD_ANIM_BAND[fl].name,
     marker: { color: PERIOD_ANIM_BAND[fl].color, size: 6, opacity: 0.85,
-              line: { color: "#0d1117", width: 0.5 } },
+              line: { color: TC.bg, width: 0.5 } },
   }));
   const layoutBase = {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#161b22",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.panel,
     margin: { l: 50, r: 12, t: 30, b: 40 },
-    yaxis: { title: "flux (relative)", color: "#8b949e", gridcolor: "#21262d",
+    yaxis: { title: "flux (relative)", color: TC.muted, gridcolor: TC.line,
              range: [fmin - fpad, fmax + fpad] },
     legend: { x: 1, xanchor: "right", y: 1.06, yanchor: "bottom", orientation: "h",
-              font: { color: "#c9d1d9", size: 10 }, bgcolor: "rgba(0,0,0,0)" },
+              font: { color: TC.body, size: 10 }, bgcolor: "rgba(0,0,0,0)" },
     showlegend: true,
   };
   Plotly.newPlot("period-anim-raw", empty(), {
     ...layoutBase,
     title: { text: "Time vs flux (chronological)",
-             font: { color: "#c9d1d9", size: 13 } },
-    xaxis: { title: "time (BJD − 2458000, days)", color: "#8b949e",
-             gridcolor: "#21262d", range: [tmin - 20, tmax + 20] },
+             font: { color: TC.body, size: 13 } },
+    xaxis: { title: "time (BJD − 2458000, days)", color: TC.muted,
+             gridcolor: TC.line, range: [tmin - 20, tmax + 20] },
   }, { responsive: true, displayModeBar: false });
   Plotly.newPlot("period-anim-fold", empty(), {
     ...layoutBase,
     title: { text: `Phase-folded on P = ${period.toFixed(4)} d`,
-             font: { color: "#c9d1d9", size: 13 } },
-    xaxis: { title: "phase (cycles since t₀)", color: "#8b949e",
-             gridcolor: "#21262d", range: [0, 1] },
+             font: { color: TC.body, size: 13 } },
+    xaxis: { title: "phase (cycles since t₀)", color: TC.muted,
+             gridcolor: TC.line, range: [0, 1] },
   }, { responsive: true, displayModeBar: false });
   document.getElementById("period-anim-status").textContent =
     `0 / ${events.length} observations`;
@@ -2691,7 +2718,7 @@ async function showSource(idx) {
   document.getElementById("info-content").innerHTML = `
     <div class="info-row" style="margin-bottom: 4px;">
       <button id="pin-btn" style="font-size: 11px; padding: 2px 8px;">${pinTxt}</button>
-      ${pinnedSource ? `<span style="font-size: 11px; color: #8b949e;">vs <strong style="color: ${VAR_TYPE_COLORS[pinnedSource.var_type] || '#fff'}">${pinnedSource.var_type}</strong> #${pinnedSource.idx}</span>` : ""}
+      ${pinnedSource ? `<span style="font-size: 11px; color: var(--muted);">vs <strong style="color: ${VAR_TYPE_COLORS[pinnedSource.var_type] || 'var(--ink)'}">${pinnedSource.var_type}</strong> #${pinnedSource.idx}</span>` : ""}
       ${pinnedSource ? `<button id="unpin-btn" style="font-size: 11px; padding: 2px 8px; margin-left: 6px;">Unpin</button>` : ""}
     </div>
     <div class="info-row"><span class="info-label">Type</span><span class="info-value">${src.var_type}</span></div>
@@ -2699,8 +2726,8 @@ async function showSource(idx) {
       const fmt = v => (Number.isFinite(v) && v > 0) ? v.toFixed(6) : "—";
       const fs = src.fold_source || "chen";
       const mark = which => fs === which
-        ? '<span style="color: #58a6ff;">●</span> '
-        : '<span style="color: #30363d;">○</span> ';
+        ? '<span style="color: var(--acc);">●</span> '
+        : '<span style="color: var(--line2);">○</span> ';
       return `<div class="info-row" title="Phase fold uses ●; LS/BLS chosen if within 5% of Chen.">
         <span class="info-label">Period (Chen / LS / BLS)</span>
         <span class="info-value">
@@ -2823,7 +2850,7 @@ async function renderKnnStrip(src) {
     wrap.style.flex = "1 1 0";
     wrap.style.minWidth = "0";
     wrap.style.cursor = "pointer";
-    wrap.style.border = "1px solid #21262d";
+    wrap.style.border = "1px solid var(--line)";
     wrap.style.borderRadius = "4px";
     wrap.style.padding = "2px";
     wrap.style.display = "flex";
@@ -2897,7 +2924,7 @@ async function renderKnnStrip(src) {
       });
     }
     Plotly.newPlot(m.plotDiv, traces, {
-      paper_bgcolor: "#0d1117", plot_bgcolor: "#161b22",
+      paper_bgcolor: TC.bg, plot_bgcolor: TC.panel,
       margin: {l: 4, r: 4, t: 2, b: 4},
       xaxis: { showgrid: false, zeroline: false, showticklabels: false, range: [0, 1] },
       yaxis: { showgrid: false, zeroline: false, showticklabels: false, autorange: true },
@@ -2935,11 +2962,11 @@ function drawPLBackdrop() {
   traces.push(plMarkerTrace(null, null, null));
 
   const layout = {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#0d1117",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.bg,
     margin: {l: 50, r: 12, t: 4, b: 35},
-    xaxis: { title: "log₁₀ Period (d)", color: "#8b949e", gridcolor: "#21262d",
+    xaxis: { title: "log₁₀ Period (d)", color: TC.muted, gridcolor: TC.line,
              range: [-1.5, 2.5] },
-    yaxis: { title: "Absolute G", color: "#8b949e", gridcolor: "#21262d",
+    yaxis: { title: "Absolute G", color: TC.muted, gridcolor: TC.line,
              range: [12, -4], autorange: false },
     showlegend: false,
   };
@@ -2964,8 +2991,8 @@ function plMarkerTrace(logP, absG, color) {
     name: "selected",
     marker: {
       size: 20,
-      color: color || "#ffffff",
-      line: { color: "#ffffff", width: 3 },
+      color: color || TC.ink,
+      line: { color: TC.ink, width: 3 },
       symbol: "star",
     },
     hovertemplate: `log P=%{x:.3f}<br>M_G=%{y:.2f}<extra></extra>`,
@@ -2983,7 +3010,7 @@ function updatePLMarker(src) {
       "No P–L position (need both period and parallax SNR > 5).";
     return;
   }
-  const color = VAR_TYPE_COLORS[src.var_type] || "#fff";
+  const color = VAR_TYPE_COLORS[src.var_type] || TC.ink;
   // Fill = class color, outline stays white (don't override line.color)
   Plotly.restyle(div, {
     x: [[Math.log10(src.period)]],
@@ -3116,7 +3143,7 @@ function renderPeriodogram(src, lc) {
     styled.push({ name: "r", series: seriesR, color: "#d63a3a", dash: "solid", width: 1 });
   }
   if (seriesG && seriesR) {
-    styled.push({ name: "g + r", series: seriesPool, color: "#8b949e", dash: "dot", width: 1.5 });
+    styled.push({ name: "g + r", series: seriesPool, color: TC.muted, dash: "dot", width: 1.5 });
   }
   let pBest = null, pBestPower = -Infinity, peakName = null;
   for (const s of styled) {
@@ -3137,7 +3164,7 @@ function renderPeriodogram(src, lc) {
   const shapes = [];
   const srcPer = activePeriod(src);
   if (srcPer && srcPer > 0) {
-    const classColor = VAR_TYPE_COLORS[src.var_type] || "#58a6ff";
+    const classColor = VAR_TYPE_COLORS[src.var_type] || TC.acc;
     // Active period (what we phase-fold on) — bold solid; 0.5× / 2× — dotted
     [[srcPer, classColor, "solid", 2.5],
      [srcPer * 2, classColor, "dot", 1],
@@ -3157,22 +3184,22 @@ function renderPeriodogram(src, lc) {
       if (p_a < pmin || p_a > pmax) return;
       shapes.push({
         type: "line", x0: p_a, x1: p_a, y0: 0, y1: 1, yref: "paper",
-        line: { color: "#444", width: 1, dash: "dash" },
+        line: { color: TC.line2, width: 1, dash: "dash" },
       });
     });
   }
 
   const layout = {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#161b22",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.panel,
     margin: {l: 50, r: 12, t: 4, b: 35},
     xaxis: { title: "Period (d)", type: "log",
-             color: "#8b949e", gridcolor: "#21262d", range: [lpmin, lpmax] },
-    yaxis: { title: "LS power", color: "#8b949e", gridcolor: "#21262d",
+             color: TC.muted, gridcolor: TC.line, range: [lpmin, lpmax] },
+    yaxis: { title: "LS power", color: TC.muted, gridcolor: TC.line,
              autorange: true },
     showlegend: true,
     legend: { x: 1, xanchor: "right", y: 1, yanchor: "top",
-              bgcolor: "rgba(0,0,0,0.4)",
-              font: { color: "#c9d1d9", size: 10 } },
+              bgcolor: (EC.theme()==="dark" ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.6)"),
+              font: { color: TC.body, size: 10 } },
     shapes: shapes,
   };
   Plotly.purge(div);
@@ -3277,18 +3304,18 @@ function renderLC(src, lc) {
     }
   }
   const layout = {
-    paper_bgcolor: "#0d1117", plot_bgcolor: "#161b22",
+    paper_bgcolor: TC.bg, plot_bgcolor: TC.panel,
     margin: {l: 50, r: 12, t: 4, b: 35},
     xaxis: {
       title: isFolded ? "Phase (2 cycles)" : "Time since first epoch (d)",
-      color: "#8b949e", gridcolor: "#21262d",
+      color: TC.muted, gridcolor: TC.line,
       range: isFolded ? [0, 2] : undefined,
       dtick: isFolded ? 0.5 : undefined,
     },
-    yaxis: {title: "Flux − median (counts)", color: "#8b949e",
-            gridcolor: "#21262d", autorange: true,
-            zeroline: true, zerolinecolor: "#444", zerolinewidth: 1},
-    legend: {font: {color: "#c9d1d9", size: 10},
+    yaxis: {title: "Flux − median (counts)", color: TC.muted,
+            gridcolor: TC.line, autorange: true,
+            zeroline: true, zerolinecolor: TC.line2, zerolinewidth: 1},
+    legend: {font: {color: TC.body, size: 10},
              bgcolor: "rgba(0,0,0,0)", x: 1, xanchor: "right", y: 1},
     showlegend: true,
   };

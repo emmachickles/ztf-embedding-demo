@@ -19,22 +19,33 @@
 <title>Why gradient period-search fails</title>
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
 <style>
-  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-         color:#211e37; max-width:880px; margin:24px auto; padding:0 16px; }
-  h1 { font-size:1.25rem; margin-bottom:.2rem; }
-  .sub { color:#555; margin-top:0; font-size:.92rem; }
-  .controls { margin:14px 0; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
-  button, select { border:1px solid #cbd0e0; background:#f4f2fc; color:#211e37;
-           border-radius:7px; padding:6px 11px; cursor:pointer; font-size:.9rem; }
-  button:hover { background:#e9e4fb; }
-  button.bw.active { background:#7c3aed; color:#fff; border-color:#7c3aed; }
-  button.play { border-color:#168a5a; }
-  #status { font-variant-numeric:tabular-nums; color:#444; font-size:.9rem; }
-  .note { color:#666; font-size:.84rem; }
-  label.grp { font-weight:600; font-size:.85rem; margin-right:2px; }
+  /* Colours and fonts come from the shared kit (/assets/kit.css). */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--body); font-family: var(--sans); line-height: 1.5;
+         -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 24px 22px 60px; }
+  a { color: var(--acc); text-decoration: none; } a:hover { text-decoration: underline; }
+  h1 { font-size: 1.35rem; margin: 0 0 0.3rem; color: var(--ink); letter-spacing: -.01em; }
+  .sub { color: var(--muted); margin-top: 0; font-size: 0.92rem; }
+  .controls { margin: 14px 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, select { border: 1px solid var(--line2); background: var(--panel); color: var(--body);
+           border-radius: 7px; padding: 6px 11px; cursor: pointer; font: inherit; font-size: 0.9rem; }
+  button:hover { border-color: var(--acc); color: var(--ink); }
+  .note { color: var(--muted); font-size: 0.84rem; }
+  .note b, .note strong { color: var(--ink); }
+  input[type=range] { accent-color: var(--acc); }
+  html.framed .ec-bar { display: none; }   /* no second top bar when shown inside another page */
+  button.bw.active { background: var(--acc); color: var(--bg); border-color: var(--acc); }
+  button.play { border-color: var(--green); }
+  #status { font-variant-numeric: tabular-nums; color: var(--body); font-size: .9rem; }
+  label.grp { font-weight: 600; font-size: .85rem; margin-right: 2px; color: var(--ink); }
 </style>
+<link rel="stylesheet" href="/assets/kit.css">
+<script src="/assets/kit.js" data-demo="Period-search landscape" data-code="https://github.com/emmachickles/ztf-embedding-demo"></script>
+<script>if (window.self !== window.top) document.documentElement.classList.add("framed");</script>
 </head>
 <body>
+<div class="wrap">
   <h1>Why gradient period-search fails</h1>
   <p class="sub" id="srcname">Loading…</p>
 
@@ -52,17 +63,25 @@
   <div id="plot" style="height:420px"></div>
 
   <p class="note">The curve is the differentiable phase-dispersion (lower = more
-  coherent fold). Markers: <b style="color:#168a5a">true P</b>,
-  <b style="color:#c52b80">P/2</b> (the Lomb–Scargle peak), 2P, and the diurnal
+  coherent fold). Markers: <b style="color:var(--green)">true P</b>,
+  <b style="color:var(--pink)">P/2</b> (the Lomb–Scargle peak), 2P, and the diurnal
   aliases. <b>Narrow</b> bandwidth = the real, spiky landscape: nearly flat
   everywhere with razor-thin dips, so gradient descent has no slope to follow and
   <b>stalls</b>. <b>Wide</b> bandwidth = smooth but the dips wash out and shift to
   <b>aliases</b>. Either way, gradient descent almost never finds the true period —
   which is why period search uses dense grid scans, not optimization.</p>
+</div>
 
 <script>
+// Plot colours follow the theme: TC.<name> reads the current value of a kit colour, and on a
+// theme change every figure already drawn is recoloured in place.
+const TC = new Proxy({}, { get: (_, k) => EC.color(k) });
+const base = () => ({ paper_bgcolor: TC.bg, plot_bgcolor: TC.bg,
+  font: { color: TC.body, family: getComputedStyle(document.body).fontFamily } });
+const axis = (o) => Object.assign({ gridcolor: TC.line, zerolinecolor: TC.line2, linecolor: TC.line2 }, o);
+document.addEventListener("ec-theme", (e) => EC.replot(e.detail.map));
 let D=null, BW=null, anim=null;
-const FCOL={true:"#168a5a", half:"#c52b80", other:"#999"};
+const FCOL={get true(){return TC.green;}, get half(){return TC.pink;}, get other(){return TC.faint;}};
 
 function shapesAndAnnos(){
   const feats=[[D.true_P,"true P",FCOL.true,"dash"],[D.half_P,"P/2",FCOL.half,"solid"],
@@ -81,16 +100,16 @@ function draw(){
   const {shapes,annos}=shapesAndAnnos();
   const data=[
     {x:D.period, y:land, mode:"lines", type:"scattergl", name:"dispersion",
-     line:{color:"#302b78",width:1.2}, hoverinfo:"x+y"},
+     line:{color:TC.blue,width:1.2}, hoverinfo:"x+y"},
     {x:[], y:[], mode:"lines+markers", name:"descent trail",
-     line:{color:"#d69e1e",width:1.5}, marker:{size:4,color:"#d69e1e"}},
+     line:{color:TC.amber,width:1.5}, marker:{size:4,color:TC.amber}},
     {x:[], y:[], mode:"markers", name:"current P̂",
-     marker:{size:15,color:"#c82846",line:{color:"#fff",width:1.5}}},
+     marker:{size:15,color:TC.orange,line:{color:TC.bg,width:1.5}}},
   ];
-  Plotly.react("plot", data, {
+  Plotly.react("plot", data, { ...base(),
     margin:{t:24,r:12,b:48,l:56},
-    xaxis:{title:"period (days)", type:"log", range:[Math.log10(0.1),Math.log10(2.0)]},
-    yaxis:{title:"phase dispersion  (↓ = coherent)", range:[0,1.05]},
+    xaxis:axis({title:"period (days)", type:"log", range:[Math.log10(0.1),Math.log10(2.0)]}),
+    yaxis:axis({title:"phase dispersion  (↓ = coherent)", range:[0,1.05]}),
     shapes, annotations:annos, showlegend:true,
     legend:{orientation:"h", y:1.13, x:0.5, xanchor:"center"},
   }, {displayModeBar:false});

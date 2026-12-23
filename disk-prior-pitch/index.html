@@ -11,25 +11,39 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/reveal.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5/dist/theme/white.css">
 <style>
-  :root{ --indigo:#302b78; --violet:#7c3aed; --blue:#2563eb; --magenta:#c52b80; --green:#168a5a; }
-  .reveal { font-size: 30px; color:#211e37; }
-  .reveal h1,.reveal h2,.reveal h3 { color:var(--indigo); text-transform:none; letter-spacing:0; }
-  .reveal section img { border:0; box-shadow:none; }
+  /* Colours and fonts come from the shared kit (/assets/kit.css), over reveal's white theme. */
+  html, body { background: var(--bg); }
+  .reveal-viewport { background: var(--bg) !important; }
+  .reveal { font-family: var(--sans); font-size: 30px; color: var(--body);
+            height: calc(100% - var(--ec-bar-h) - 1px); }
+  .reveal h1,.reveal h2,.reveal h3 { font-family: var(--sans); color: var(--ink); text-transform:none; letter-spacing:0; }
+  .reveal section img { border:0; box-shadow:none; background:#fff; border-radius:6px; }
   .reveal table { font-size:0.7em; }
-  .reveal table th { color:var(--violet); }
-  .small { font-size:0.62em; color:#555; }
-  .tag { color:var(--magenta); font-weight:700; }
-  .box { background:#f4f2fc; border-left:6px solid var(--violet); padding:.5em .8em; border-radius:6px; }
-  .reveal a { color:var(--blue); }
-  .kpi { color:var(--magenta); font-weight:700; }
+  .reveal table th { color: var(--ink); }
+  .reveal table th, .reveal table td { border-color: var(--line2); }
+  .reveal code { font-family: var(--mono); }
+  .small { font-size:0.62em; color: var(--muted); }
+  .tag { color: var(--pink); font-weight:700; }
+  .box { background: var(--panel); border-left:6px solid var(--hi); padding:.5em .8em; border-radius:6px; }
+  .reveal a { color: var(--acc); }
+  .kpi { color: var(--pink); font-weight:700; }
+  .reveal .controls, .reveal .slide-number { color: var(--acc); }
+  .reveal .slide-number { background: var(--panel); color: var(--muted); }
+  .reveal .progress { color: var(--acc); }
+  .reveal iframe { background: var(--bg); }
+  /* on phones reveal scrolls the slides as one page: keep the top bar in view */
+  .reveal-scroll .ec-bar { position: sticky; top: 0; z-index: 50; }
+  .reveal-scroll .reveal { height: auto; }
 </style>
+<link rel="stylesheet" href="/assets/kit.css">
+<script src="/assets/kit.js" data-demo="Disc-prior pitch deck" data-code="https://github.com/emmachickles/ztf-embedding-demo" data-wide></script>
 </head>
 <body>
 <div class="reveal"><div class="slides">
 
 <section>
   <h1 style="font-size:1.5em">Data-driven priors for accreting binaries</h1>
-  <p style="color:var(--violet)">Porting Perreault-Levasseur's score-based lensing program<br>to high-speed binary light curves</p>
+  <p style="color:var(--muted)">Porting Perreault-Levasseur's score-based lensing program<br>to high-speed binary light curves</p>
   <p class="small">Emma Chickles · preliminary motivation deck · built on <code>lcurve-lite</code> + the original <code>lroche</code></p>
 </section>
 
@@ -149,7 +163,7 @@
 <section>
   <h2>Momentum — live tooling</h2>
   <p class="small">The diagnostic + discovery machinery is already built and interactive:</p>
-  <iframe src="../period-landscape/" style="width:90%;height:360px;border:1px solid #ccc;border-radius:8px"></iframe>
+  <iframe src="../period-landscape/" style="width:90%;height:360px;border:1px solid var(--line2);border-radius:8px"></iframe>
   <p class="small"><a href="../period-aliasing/">period-aliasing demo</a> ·
      <a href="../period-landscape/">why gradient period-search fails</a> ·
      <a href="https://github.com/emmachickles/period-diagnostic">period-diagnostic (ICML 2026)</a></p>
