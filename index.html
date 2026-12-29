@@ -303,7 +303,7 @@
       </select>
       <label>Embedding:</label>
       <select id="layer-select" title="Which representation the map shows: the transformer's z_sig, one of its layers, or z_sig with period-fold features. Only active in UMAP view.">
-        <option value="default">Default (z_sig)</option>
+        <option value="default">z_sig only (transformer)</option>
       </select>
       <label>Color by:</label>
       <select id="color-select" title="LS / BLS / light-curve-statistics groups are classical features.">
@@ -747,6 +747,12 @@ async function init() {
   knn = kn;
   perLayerUmap = pl;
   populateLayerDropdown();
+  // Open on the period-fold view when it is available.
+  if (perLayerUmap && perLayerUmap.names.includes(FOLD_VIEW)) {
+    currentLayer = FOLD_VIEW;
+    document.getElementById("layer-select").value = FOLD_VIEW;
+    await applyViewExtras(FOLD_VIEW);
+  }
   drawPLBackdrop();
   galaxyBackdrop = buildGalaxyBackdrop();
   // Left-side panels (only render if data available; element exists either way)
