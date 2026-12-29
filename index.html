@@ -63,7 +63,8 @@
   .controls.more { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); gap: 10px; }
   .controls.more[hidden] { display: none; }
   #more-btn { margin-left: auto; }
-  @media (max-width: 560px) { .controls.primary #color-select { max-width: 150px; } .controls.primary { gap: 8px; } }
+  .controls.primary #layer-select { max-width: 230px; }
+  @media (max-width: 560px) { .controls.primary #color-select, .controls.primary #layer-select { max-width: 150px; } .controls.primary { gap: 8px; } }
   .controls label { font-size: 12px; color: var(--muted); }
   .controls select { background: var(--panel); color: var(--body); border: 1px solid var(--line2);
                      border-radius: 4px; padding: 3px 8px; font-size: 12px; }
@@ -300,6 +301,10 @@
         <option value="radec">RA / Dec</option>
         <option value="galaxy">Galaxy (X–Y)</option>
       </select>
+      <label>Embedding:</label>
+      <select id="layer-select" title="Which representation the map shows: the transformer's z_sig, one of its layers, or z_sig with period-fold features. Only active in UMAP view.">
+        <option value="default">Default (z_sig)</option>
+      </select>
       <label>Color by:</label>
       <select id="color-select" title="LS / BLS / light-curve-statistics groups are classical features.">
         <option value="var_type">Variability type</option>
@@ -345,11 +350,8 @@
       <button id="random-btn" title="Show a random source">Random source</button>
       <button id="more-btn" aria-expanded="false" aria-controls="more-ctl" title="Layer, search by position, anomaly tools, model details">More options</button>
     </div>
+    <div class="legend-note" id="view-note" hidden style="margin:0 0 6px"></div>
     <div class="controls more" id="more-ctl" hidden>
-      <label>Layer:</label>
-      <select id="layer-select" title="UMAP of each transformer layer's pooled output. Only active in UMAP view.">
-        <option value="default">Default (z_sig)</option>
-      </select>
       <label id="anom-rep-label" title="Anomaly scores computed on the SSL embedding vs the classical light-curve features">Anom rep:</label>
       <select id="anom-rep" title="Switch the anomaly representation; the top-anomalies panel and coloring update.">
         <option value="emb">Embedding</option>
@@ -470,7 +472,7 @@
       <div class="legend-note" id="pl-note"></div>
     </div>
     <div class="panel" data-name="k-NN strip">
-      <div class="panel-title">z_sig nearest neighbors (mini light curves)</div>
+      <div class="panel-title"><span id="knn-title">z_sig nearest neighbors (mini light curves)</span></div>
       <div id="knn-strip" class="panel-plot" style="display: flex; gap: 4px; padding: 4px;"></div>
     </div>
   </div>
@@ -749,9 +751,11 @@ async function init() {
   galaxyBackdrop = buildGalaxyBackdrop();
   // Left-side panels (only render if data available; element exists either way)
   if (probePredictions) {
-    drawConfusionMatrix({ divId: "cm-panel-plot", summaryDivId: "cm-panel-note",
-                          axisLabels: false, bg: TC.bg });
-    drawClassDistribution();
+    try {
+      drawConfusionMatrix({ divId: "cm-panel-plot", summaryDivId: "cm-panel-note",
+                            axisLabels: false, bg: TC.bg });
+    } catch (e) { console.warn("confusion matrix panel skipped:", e); }
+    try { drawClassDistribution(); } catch (e) { console.warn("class distribution panel skipped:", e); }
   }
   drawArchMini();
   updateProbeMeter(currentLayer);
@@ -795,6 +799,7 @@ async function init() {
     if (newLayer === currentLayer) return;
     currentLayer = newLayer;
     updateProbeMeter(currentLayer);
+    applyViewExtras(currentLayer);
     // Layer-toggle is meaningful only in UMAP view. Re-render via the same
     // path as a color-by change so axes get rebuilt cleanly — Plotly.animate
     // on scattergl can leave the trace data in an inconsistent state when
@@ -1889,6 +1894,30 @@ function viewXY(p, view) {
     }
   }
   return [p.x, p.y];
+}
+
+// The period-fold view has its own neighbour lists and a note saying what it is.
+const FOLD_VIEW = "z_sig + period-fold features (period found by Lomb–Scargle)";
+let knnBase = null, knnFold = null;
+async function applyViewExtras(layer) {
+  const note = document.getElementById("view-note");
+  const fold = layer === FOLD_VIEW;
+  note.hidden = !fold;
+  if (fold) note.textContent = "This view is a hybrid: the transformer's z_sig plus hand-built features of the light curve folded on its period. "
+    + "The period is found from the light curve by Lomb–Scargle; nothing from the catalogue goes in. Linear-probe accuracy 72.0%, against 57.0% for z_sig alone.";
+  if (knnBase === null) knnBase = knn;
+  if (fold && !knnFold) {
+    try { knnFold = await fetch("knn_period_fold.json").then(r => r.ok ? r.json() : null); } catch (e) { knnFold = null; }
+  }
+  if (currentLayer !== layer) return;            // changed again while loading
+  knn = (fold && knnFold) ? knnFold : knnBase;
+  const kt = document.getElementById("knn-title");
+  if (kt) kt.textContent = (fold && knnFold) ? "Nearest neighbors in the period-fold view (mini light curves)" : "z_sig nearest neighbors (mini light curves)";
+  if (currentSource && typeof showSource === "function") {
+    const i = (typeof currentSource === "object") ? currentSource.idx : currentSource;
+    if (Number.isFinite(i)) showSource(i);
+  }
+  window.dispatchEvent(new Event("resize"));
 }
 
 function populateLayerDropdown() {
