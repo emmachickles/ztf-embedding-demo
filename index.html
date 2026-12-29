@@ -42,13 +42,7 @@
   .lab-note { font-size: 10.5px; color: var(--faint); padding: 6px 2px 0; font-style: italic; }
   .right { width: 440px; border-left: 1px solid var(--line); padding: 12px;
            display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-  /* Auto-show left-side panels above 1400 px viewport width. */
-  @media (min-width: 1400px) {
-    .left-panels { width: 380px; padding: 12px; }
-  }
-  @media (min-width: 2200px) {
-    .left-panels { width: 460px; }
-  }
+  /* Left-side model panels are hidden until asked for (More options > Model panels). */
   /* Manual override classes — set on <body> via the "Panels" toggle so
      users on narrower screens can still pop the left dashboard open. */
   body.force-left-panels .left-panels { width: 380px; padding: 12px; }
@@ -66,6 +60,10 @@
   body.cols-resizing .left-panels { transition: none !important; }
   body.cols-resizing { cursor: col-resize; user-select: none; }
   .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+  .controls.more { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); gap: 10px; }
+  .controls.more[hidden] { display: none; }
+  #more-btn { margin-left: auto; }
+  @media (max-width: 560px) { .controls.primary #color-select { max-width: 150px; } .controls.primary { gap: 8px; } }
   .controls label { font-size: 12px; color: var(--muted); }
   .controls select { background: var(--panel); color: var(--body); border: 1px solid var(--line2);
                      border-radius: 4px; padding: 3px 8px; font-size: 12px; }
@@ -295,16 +293,12 @@
       <button class="tab" data-tab="anom" title="Global and per-group anomaly rankings">Anomaly Lab</button>
     </div>
     <div id="emb-view">
-    <div class="controls">
+    <div class="controls primary">
       <label>View:</label>
       <select id="view-select">
         <option value="umap">UMAP</option>
         <option value="radec">RA / Dec</option>
         <option value="galaxy">Galaxy (X–Y)</option>
-      </select>
-      <label>Layer:</label>
-      <select id="layer-select" title="UMAP of each transformer layer's pooled output. Only active in UMAP view.">
-        <option value="default">Default (z_sig)</option>
       </select>
       <label>Color by:</label>
       <select id="color-select" title="LS / BLS / light-curve-statistics groups are classical features.">
@@ -347,6 +341,15 @@
           <option value="agent_vetted">Agent-vetted label (1=anomaly / 0=normal)</option>
         </optgroup>
       </select>
+      <button id="presets-btn" title="Jump to a canonical example of each variability class — useful for a guided demo">Examples</button>
+      <button id="random-btn" title="Show a random source">Random source</button>
+      <button id="more-btn" aria-expanded="false" aria-controls="more-ctl" title="Layer, search by position, anomaly tools, model details">More options</button>
+    </div>
+    <div class="controls more" id="more-ctl" hidden>
+      <label>Layer:</label>
+      <select id="layer-select" title="UMAP of each transformer layer's pooled output. Only active in UMAP view.">
+        <option value="default">Default (z_sig)</option>
+      </select>
       <label id="anom-rep-label" title="Anomaly scores computed on the SSL embedding vs the classical light-curve features">Anom rep:</label>
       <select id="anom-rep" title="Switch the anomaly representation; the top-anomalies panel and coloring update.">
         <option value="emb">Embedding</option>
@@ -354,15 +357,13 @@
       </select>
       <input type="text" id="search-input" placeholder="RA Dec (deg)" title="Type RA Dec in decimal degrees, e.g. 276.85 25.13">
       <button id="search-btn" title="Find the nearest source to the entered RA, Dec">Go</button>
-      <button id="random-btn" title="Show a random source">🎲 Random</button>
       <button id="bio-btn" title="Show one-line descriptions of the variability classes">Class info</button>
       <button id="arch-btn" title="Show the SSL transformer architecture">Model</button>
       <button id="period-anim-btn" title="Animation: how irregular ZTF observations build a clean light curve when phase-folded on the right period">Why phase fold?</button>
       <button id="cm-btn" title="Linear-probe confusion matrix — click any cell to see those sources">Confusion</button>
-      <button id="left-panels-btn" title="Show or hide the left-side dashboard panels (auto-shown ≥ 1400 px viewport)">⊞ Panels</button>
-      <button id="presets-btn" title="Jump to a canonical example of each variability class — useful for a guided demo">⭐ Examples</button>
+      <button id="left-panels-btn" title="Show or hide the left-side dashboard panels ">Model panels</button>
       <button id="help-btn" title="Show keyboard shortcuts and demo help">?</button>
-      <button id="copy-link" title="Copy a shareable link to the current source">🔗 Link</button>
+      <button id="copy-link" title="Copy a shareable link to the current source">Copy link</button>
       <label style="margin-left: 8px;">
         <input type="checkbox" id="hl-knn" title="When on, clicking a source dims everything else and highlights its 20 nearest neighbors in z_sig space">
         Highlight kNN
@@ -959,7 +960,7 @@ async function init() {
   } catch (e) {}
   document.getElementById("left-panels-btn").addEventListener("click", () => {
     // Toggle: viewport-wide (auto-show) → cycle force / hide.
-    const wide = window.innerWidth >= 1400;
+    const wide = false;   // panels are never shown automatically
     let cur = "auto";
     if (document.body.classList.contains("force-left-panels")) cur = "force";
     else if (document.body.classList.contains("hide-left-panels")) cur = "hide";
@@ -1137,9 +1138,21 @@ async function init() {
     if (m) {
       const idx = parseInt(m[1], 10);
       if (idx >= 0 && idx < points.length) showSource(idx);
+    } else if (!openFromHash.opened && points.length > 12300) {
+      showSource(12300);   // an RR Lyrae star with a clean light curve
     }
+    openFromHash.opened = true;
   }
   window.addEventListener("hashchange", openFromHash);
+  (function () {   // "More options" disclosure, remembered between visits
+    const btn = document.getElementById("more-btn"), box = document.getElementById("more-ctl");
+    const set = open => { box.hidden = !open; btn.setAttribute("aria-expanded", open ? "true" : "false");
+                          btn.textContent = open ? "Fewer options" : "More options";
+                          window.dispatchEvent(new Event("resize")); };
+    let open = false; try { open = localStorage.getItem("ztfemb-more") === "1"; } catch (e) {}
+    set(open);
+    btn.addEventListener("click", () => { open = !open; set(open); try { localStorage.setItem("ztfemb-more", open ? "1" : "0"); } catch (e) {} });
+  })();
   openFromHash();
 }
 
