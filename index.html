@@ -69,6 +69,34 @@
   .controls select { background: var(--panel); color: var(--body); border: 1px solid var(--line2);
                      border-radius: 4px; padding: 3px 8px; font-size: 12px; }
   #scatter { width: 100%; flex: 1; min-height: 0; }
+
+  /* Class labels drawn inside the clusters, with a schematic card under each */
+  #scatter { position: relative; }
+  .cl-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  .cl-label { position: absolute; transform: translate(-50%, -50%); pointer-events: auto; cursor: pointer;
+    font: 700 15px/1.15 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink);
+    background: color-mix(in srgb, var(--panel) 86%, transparent); border: 2px solid var(--cl, #888);
+    border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .cl-label:hover, .cl-label.open, .cl-label:focus-visible { background: var(--panel); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--cl, #888) 35%, transparent); }
+  @media (max-width: 700px) { .cl-label { font-size: 12.5px; padding: 2px 7px; border-width: 1.5px; } }
+  .cl-card { position: absolute; width: 240px; pointer-events: auto; background: var(--panel); color: var(--body);
+    border: 1px solid var(--line); border-top: 3px solid var(--cl, #888); border-radius: 10px; padding: 9px 10px 8px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.28); font: 13px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; z-index: 6; }
+  .cl-card h4 { margin: 0 22px 6px 0; font-size: 14.5px; color: var(--ink); }
+  .cl-x { position: absolute; top: 4px; right: 5px; width: 24px; height: 24px; border: 0; background: none; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer; border-radius: 6px; }
+  .cl-x:hover { color: var(--ink); background: var(--line); }
+  .cl-card p { margin: 6px 0 0; }
+  .cl-card .cl-fine { color: var(--muted); font-size: 11px; margin-top: 5px; }
+  .cl-anim { width: 220px; height: 137.5px; border-radius: 6px; background-color: #000; background-repeat: no-repeat; }
+  .cl-anim.run { animation: cl-run 5s steps(var(--n, 24)) infinite; }
+  @keyframes cl-run { to { background-position-x: calc(var(--n, 24) * -220px); } }
+  .cl-lc { position: relative; width: 220px; height: 44px; margin-top: 5px; }
+  .cl-lc svg { display: block; }
+  .cl-cur { position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; background: var(--cl, #888); opacity: .9; }
+  .cl-cur.run { animation: cl-cur 5s linear infinite; }
+  @keyframes cl-cur { to { left: 100%; } }
+  .cl-axis { color: var(--muted); font-size: 10.5px; display: flex; justify-content: space-between; }
+  @media (prefers-reduced-motion: reduce) { .cl-anim.run, .cl-cur.run { animation: none; } }
   .info-card { background: var(--panel); border: 1px solid var(--line2); border-radius: 8px;
                padding: 12px; flex-shrink: 0; }
   .info-card h3 { font-size: 13px; color: var(--acc); margin-bottom: 6px; }
@@ -238,6 +266,7 @@
     <h1>ZTF Light Curve Embedding Explorer</h1>
     <p>Self-supervised transformer (z<sub>sig</sub>) on the Chen+2020 catalog (~25 K periodic variables, 11 types). Click a point to see its raw or phase-folded light curve and Gaia HR-diagram position.</p>
   </div>
+  <a class="repo-link" href="tour/" title="A one-minute guided tour of the map, one class of star at a time" style="margin-right:10px;">&#9656; One-minute tour</a>
   <a class="repo-link" href="series/" title="The full demo series and what each chapter answers" style="margin-right:10px;">&#9656; Demo series</a>
   <a class="repo-link" href="https://github.com/emmachickles/ztf-embedding-demo" target="_blank" rel="noopener">View on GitHub &#8599;</a>
 </header>
@@ -2178,6 +2207,7 @@ function renderScatter(colorBy) {
 
   // Restore kNN highlight if it was active
   if (highlightKnn && currentSource) applyKnnHighlight(currentSource.idx);
+  try { clRefresh(true); } catch (e) { console.warn("class labels skipped:", e); }
   if (highlightAnom) applyAnomHighlight();
 }
 
@@ -2212,9 +2242,163 @@ function scatterLayout() {
     yaxis: { title: ytitle, color: TC.muted, gridcolor: TC.line,
              zerolinecolor: TC.line, range: yrange, autorange: yauto },
     legend: {font: {color: TC.body, size: 10}, bgcolor: "rgba(0,0,0,0)"},
+    // On a narrow screen the in-plot class labels replace the legend.
+    showlegend: !(window.innerWidth < 700 && v === "umap" && currentColorBy === "var_type"),
     dragmode: "pan",
     shapes: shapes,
   };
+}
+
+
+// ── Class labels inside the clusters, each with a schematic card ─────────
+const VAR_TYPE_PLAIN = {
+  RR:    ["RR Lyrae star", "An old star that swells and shrinks about twice a day. It brightens quickly and fades slowly, so its light curve looks like a sawtooth."],
+  RRc:   ["RR Lyrae star, overtone type", "The same kind of old pulsating star, vibrating in a faster mode. Its light curve is smoother, close to a sine wave."],
+  CEP:   ["Classical Cepheid", "A young, massive yellow supergiant that pulsates over days to weeks. Brighter Cepheids pulse more slowly, which makes them distance markers."],
+  CEPII: ["Type II Cepheid", "An old, low-mass star that pulsates like a Cepheid but is fainter at the same period."],
+  DSCT:  ["Delta Scuti star", "A star somewhat hotter than the Sun that pulsates every few hours, with small changes in brightness."],
+  Mira:  ["Mira variable", "A huge, cool red giant late in its life. It pulsates over months to years, and its visible brightness changes by a factor of ten or more."],
+  SR:    ["Semi-regular variable", "A red giant that pulsates over months, but not in a pattern that repeats exactly."],
+  EA:    ["Eclipsing binary, separated", "Two stars orbiting each other, seen edge-on. The brightness is steady except for sharp dips when one star passes in front of the other."],
+  EW:    ["Contact binary", "Two stars so close that they touch and share an outer layer. The brightness changes continuously as the pair turns."],
+  RSCVN: ["RS CVn binary", "A close pair of stars in which one has large dark spots. The brightness varies as the spots turn in and out of view."],
+  BYDra: ["BY Draconis star", "A cool dwarf star with dark spots. It dims each time the spots rotate into view."],
+};
+let clSchem = null, clSchemTried = false, clCenters = null, clOpen = null, clCloseTimer = null;
+function clActive() { return currentView === "umap" && currentColorBy === "var_type" && !!points; }
+function clComputeCenters() {
+  // Densest spot of each class in the current map (a median can fall between two clumps).
+  const groups = {};
+  points.forEach(p => { const xy = viewXY(p, "umap"); if (xy && xy[0] != null) (groups[p.var_type] ||= []).push(xy); });
+  const out = {};
+  for (const [vt, arr] of Object.entries(groups)) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [x, y] of arr) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const G = 24, w = (x1 - x0) || 1, h = (y1 - y0) || 1, grid = new Float64Array(G * G);
+    const cell = (x, y) => Math.min(G - 1, Math.floor((x - x0) / w * G)) + G * Math.min(G - 1, Math.floor((y - y0) / h * G));
+    for (const [x, y] of arr) grid[cell(x, y)]++;
+    let best = 0, bi = 0;
+    for (let i = 0; i < G; i++) for (let j = 0; j < G; j++) {       // 3x3 smoothed count
+      let c = 0;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        const a = i + di, b = j + dj; if (a >= 0 && a < G && b >= 0 && b < G) c += grid[a + G * b];
+      }
+      if (c > best) { best = c; bi = i + G * j; }
+    }
+    const ci = bi % G, cj = Math.floor(bi / G);
+    let sx = 0, sy = 0, n = 0;
+    for (const [x, y] of arr) {
+      const i = Math.min(G - 1, Math.floor((x - x0) / w * G)), j = Math.min(G - 1, Math.floor((y - y0) / h * G));
+      if (Math.abs(i - ci) <= 1 && Math.abs(j - cj) <= 1) { sx += x; sy += y; n++; }
+    }
+    out[vt] = n ? [sx / n, sy / n] : [(x0 + x1) / 2, (y0 + y1) / 2];
+  }
+  return out;
+}
+function clLayer() {
+  const div = document.getElementById("scatter");
+  let L = div.querySelector(":scope > .cl-layer");
+  if (!L) {
+    L = document.createElement("div"); L.className = "cl-layer"; div.appendChild(L);
+    div.on && div.on("plotly_afterplot", () => clRefresh(false));
+    div.on && div.on("plotly_relayouting", () => clRefresh(false));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") clCloseCard(); });
+    document.addEventListener("pointerdown", e => { if (clOpen && !e.target.closest(".cl-label, .cl-card")) clCloseCard(); });
+  }
+  return L;
+}
+function clRefresh(recompute) {
+  const div = document.getElementById("scatter");
+  if (!div || !div._fullLayout) return;
+  const L = clLayer();
+  if (!clActive()) { L.style.display = "none"; clCloseCard(); return; }
+  L.style.display = "";
+  if (recompute || !clCenters) { clCenters = clComputeCenters(); clCloseCard(); }
+  const fl = div._fullLayout, xa = fl.xaxis, ya = fl.yaxis;
+  if (!xa || !ya || !xa.l2p) return;
+  const items = [];
+  for (const vt of Object.keys(clCenters)) {
+    let el = L.querySelector(`.cl-label[data-vt="${vt}"]`);
+    if (!el) {
+      el = document.createElement("button"); el.type = "button"; el.className = "cl-label"; el.dataset.vt = vt;
+      el.textContent = vt; el.style.setProperty("--cl", VAR_TYPE_COLORS[vt] || "#888");
+      el.setAttribute("aria-label", (VAR_TYPE_PLAIN[vt] || [vt])[0] + ": show what this class is");
+      el.addEventListener("click", e => { e.stopPropagation(); (clOpen === vt) ? clCloseCard() : clOpenCard(vt); });
+      el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { clearTimeout(clCloseTimer); clOpenCard(vt); } });
+      el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clCloseSoon(); });
+      L.appendChild(el);
+    }
+    const [x, y] = clCenters[vt];
+    const px = xa._offset + xa.l2p(x), py = ya._offset + ya.l2p(y);
+    const inside = px >= xa._offset && px <= xa._offset + xa._length && py >= ya._offset && py <= ya._offset + ya._length;
+    el.style.display = inside ? "" : "none";
+    if (inside) items.push({ el, vt, x: px, y: py, w: el.offsetWidth || 50, h: el.offsetHeight || 24 });
+  }
+  // Nudge overlapping labels apart, mostly up and down.
+  for (let it = 0; it < 40; it++) {
+    let moved = false;
+    for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
+      const A = items[a], B = items[b];
+      const ox = (A.w + B.w) / 2 + 4 - Math.abs(A.x - B.x), oy = (A.h + B.h) / 2 + 3 - Math.abs(A.y - B.y);
+      if (ox > 0 && oy > 0) {
+        const s = (A.y <= B.y) ? -1 : 1;
+        A.y += s * oy / 2; B.y -= s * oy / 2; moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  for (const it of items) { it.el.style.left = it.x + "px"; it.el.style.top = it.y + "px"; }
+  if (clOpen) clPlaceCard();
+}
+function clCloseSoon() { clearTimeout(clCloseTimer); clCloseTimer = setTimeout(clCloseCard, 220); }
+function clCloseCard() {
+  clearTimeout(clCloseTimer);
+  const L = document.querySelector("#scatter > .cl-layer"); if (!L) return;
+  const c = L.querySelector(".cl-card"); if (c) c.remove();
+  L.querySelectorAll(".cl-label.open").forEach(e => e.classList.remove("open"));
+  clOpen = null;
+}
+async function clOpenCard(vt) {
+  if (clOpen === vt) return;
+  clCloseCard();
+  const L = clLayer(); clOpen = vt;
+  const lab = L.querySelector(`.cl-label[data-vt="${vt}"]`); if (lab) lab.classList.add("open");
+  if (!clSchemTried) {
+    clSchemTried = true;
+    try { clSchem = await fetch("schematics/schematics.json").then(r => r.ok ? r.json() : null); } catch (e) { clSchem = null; }
+    if (clOpen !== vt) return;
+  }
+  const [name, text] = VAR_TYPE_PLAIN[vt] || [vt, VAR_TYPE_BIOS[vt] || ""];
+  const card = document.createElement("div"); card.className = "cl-card"; card.setAttribute("role", "dialog");
+  card.style.setProperty("--cl", VAR_TYPE_COLORS[vt] || "#888");
+  let h = `<button type="button" class="cl-x" aria-label="Close">&times;</button><h4>${name} <span style="color:var(--muted);font-weight:400">(${vt})</span></h4>`;
+  const fl = clSchem && clSchem.flux && clSchem.flux[vt];
+  if (fl) {
+    const n = fl.length, lo = Math.min(...fl), hi = Math.max(...fl), sp = (hi - lo) || 1;
+    const pts = [];
+    for (let k = 0; k <= n; k++) pts.push(`${(k / n * 220).toFixed(1)},${(38 - (fl[k % n] - lo) / sp * 32).toFixed(1)}`);
+    h += `<div class="cl-anim run" style="--n:${n};background-image:url(schematics/${vt}.jpg);background-size:${n * 220}px 137.5px"></div>`
+      + `<div class="cl-lc"><svg width="220" height="44" viewBox="0 0 220 44" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="cl-cur run"></div></div>`
+      + `<div class="cl-axis"><span>brightness of the schematic over one cycle</span></div>`;
+  }
+  h += `<p>${text}</p><div class="cl-fine">Schematic only: not to scale, changes exaggerated.</div>`;
+  card.innerHTML = h;
+  card.querySelector(".cl-x").addEventListener("click", e => { e.stopPropagation(); clCloseCard(); });
+  card.addEventListener("pointerenter", () => clearTimeout(clCloseTimer));
+  card.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clCloseSoon(); });
+  L.appendChild(card);
+  clPlaceCard();
+}
+function clPlaceCard() {
+  const L = document.querySelector("#scatter > .cl-layer"); if (!L || !clOpen) return;
+  const card = L.querySelector(".cl-card"), lab = L.querySelector(`.cl-label[data-vt="${clOpen}"]`);
+  if (!card || !lab || lab.style.display === "none") { if (card && lab && lab.style.display === "none") clCloseCard(); return; }
+  const W = L.clientWidth, H = L.clientHeight, cw = card.offsetWidth, ch = card.offsetHeight;
+  const lx = parseFloat(lab.style.left), ly = parseFloat(lab.style.top), lh = lab.offsetHeight;
+  let left = Math.max(4, Math.min(W - cw - 4, lx - cw / 2));
+  let top = ly + lh / 2 + 6;                                  // under the label
+  if (top + ch > H - 4) top = (ly - lh / 2 - 6 - ch >= 4) ? ly - lh / 2 - 6 - ch : Math.max(4, H - ch - 4);
+  card.style.left = left + "px"; card.style.top = top + "px";
 }
 
 // ── kNN highlight overlay ─────────────────────────────────────────

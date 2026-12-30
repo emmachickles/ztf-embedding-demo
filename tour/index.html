@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<!--
+  Tour of the embedding map: the map fills in one class of variable star at a
+  time, with a schematic of that class beside it. Data: tour.json (built from
+  points.json + per_layer_umap.json, period-fold view) and ../schematics/.
+  Nothing plays until the reader presses Play. ?video=1 is for screen capture.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why the map has its shape — ZTF embedding tour</title>
+<meta name="description" content="Watch a map of 25,565 variable stars fill in one class at a time, with a schematic of what each kind of star is doing.">
+<link rel="stylesheet" href="/assets/kit.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--body); font-family: var(--sans); line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 16px 40px; }
+  a { color: var(--acc); }
+  .cap { text-align: center; color: var(--muted); font-size: .78rem; margin: 4px 0 0; }
+  .count { text-align: center; font-weight: 700; font-size: 1rem; color: var(--cl); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  .code { text-align: center; font-weight: 800; font-size: 3.3rem; line-height: 1; color: var(--ink); letter-spacing: -.02em; margin: 0; }
+  .name { text-align: center; text-transform: uppercase; letter-spacing: .16em; font-size: .74rem; color: var(--body); margin: 5px 0 10px; min-height: 1.1em; }
+  .mid { display: grid; grid-template-columns: 1fr 176px 1fr; gap: 10px; align-items: center; }
+  .how b { display: block; font-size: 1.35rem; line-height: 1.1; color: var(--cl); font-weight: 800; }
+  .how span, .per span { display: block; font-size: .7rem; color: var(--muted); margin-top: 3px; }
+  .per .lab { font-size: .7rem; color: var(--muted); margin: 0; }
+  .per b { display: block; font-size: 1.3rem; color: var(--ink); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scale { position: relative; height: 16px; margin-top: 6px; }
+  .scale::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: var(--muted); }
+  .scale i { position: absolute; top: 4px; width: 1px; height: 7px; background: var(--muted); }
+  .scale .dot { position: absolute; top: 3px; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: var(--cl); left: 0; }
+  .ticks { display: flex; justify-content: space-between; font-size: .62rem; color: var(--muted); }
+  .anim { --w: 176px; width: var(--w); height: calc(var(--w) * .625); border-radius: 8px; background: #000 no-repeat 0 0; margin: 0 auto; }
+  .anim.on { animation: run 4s steps(24) infinite; }
+  @keyframes run { to { background-position-x: calc(-24 * var(--w)); } }
+  .lc { position: relative; width: 176px; height: 34px; margin: 4px auto 0; color: var(--body); }
+  .lc .cur { position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; background: var(--cl); }
+  .lc .cur.on { animation: cur 4s linear infinite; }
+  @keyframes cur { to { left: 100%; } }
+  .paused .anim.on, .paused .cur.on { animation-play-state: paused; }
+  .say { text-align: center; font-size: .9rem; margin: 10px auto 8px; max-width: 30em; min-height: 3.9em; color: var(--body); }
+  canvas { display: block; width: 100%; border-radius: 8px; }
+  .foot { text-align: center; font-size: .68rem; color: var(--muted); margin: 6px 0 0; }
+  .ctl { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 12px 0 8px; flex-wrap: wrap; }
+  button { border: 1px solid var(--line2, var(--line)); background: var(--panel); color: var(--body); border-radius: 7px; padding: 7px 14px; cursor: pointer; font: inherit; font-size: .9rem; }
+  button:hover { border-color: var(--acc); color: var(--ink); }
+  button.go { background: var(--acc); color: #fff; border-color: var(--acc); font-weight: 700; }
+  .chips { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+  .chips button { padding: 3px 8px; font-size: .74rem; border-radius: 999px; border: 1.5px solid var(--c); }
+  .chips button.cur { background: var(--c); color: #000; }
+  @media (max-width: 420px) { .mid { grid-template-columns: 1fr 150px 1fr; gap: 6px; } .anim { --w: 150px; } .lc { width: 150px; } .code { font-size: 2.9rem; } .how b { font-size: 1.1rem; } .per b { font-size: 1.1rem; } }
+  @media (prefers-reduced-motion: reduce) { .anim.on, .cur.on { animation: none; } }
+  .idle .mid { visibility: hidden; height: 0; overflow: hidden; }
+  html.video .ec-bar, html.video .ctl, html.video .chips, html.video .more { display: none; }
+  html.video .wrap { zoom: 1.6; padding-top: 8px; }
+</style>
+<script src="/assets/kit.js" data-demo="Map tour" data-code="https://github.com/emmachickles/ztf-embedding-demo"></script>
+</head>
+<body>
+<div class="wrap idle" id="wrap">
+  <p class="cap" id="cap">a map of 25,565 variable stars, built one class at a time</p>
+  <p class="count" id="count">&nbsp;</p>
+  <p class="code" id="code">?</p>
+  <p class="name" id="name">press play</p>
+  <div class="mid">
+    <div class="how"><b id="how">&nbsp;</b><span id="how2">&nbsp;</span></div>
+    <div><div class="anim" id="anim"></div>
+      <div class="lc"><svg width="100%" height="34" viewBox="0 0 176 34" preserveAspectRatio="none" aria-hidden="true"><polyline id="lcp" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="cur" id="cur"></div></div>
+    </div>
+    <div class="per"><p class="lab">repeats every</p><b id="per">&nbsp;</b>
+      <div class="scale"><i style="left:0"></i><i style="left:25%"></i><i style="left:50%"></i><i style="left:75%"></i><i style="left:100%"></i><span class="dot" id="dot"></span></div>
+      <div class="ticks"><span>1 h</span><span>1 d</span><span>3 yr</span></div></div>
+  </div>
+  <p class="say" id="say">Each dot will be one star. Stars with similar light curves are placed close together, by a method that was never told what kind of star each one is.</p>
+  <canvas id="map" aria-label="Map of variable stars filling in class by class"></canvas>
+  <p class="foot">Schematics are not to scale and their changes are exaggerated. Positions on the map have no physical units.</p>
+  <div class="ctl"><button class="go" id="play">Play</button><button id="restart">Restart</button></div>
+  <div class="chips" id="chips"></div>
+  <p class="foot more"><a href="../">Explore the full map</a></p>
+</div>
+<script>
+const COLORS = { RR:"#1f77b4", RRc:"#aec7e8", EW:"#2ca02c", EA:"#98df8a", DSCT:"#d62728", RSCVN:"#ff7f0e", BYDra:"#ffbb78", SR:"#9467bd", CEP:"#e377c2", CEPII:"#f7b6d2", Mira:"#8c564b" };
+const INFO = {
+  DSCT:  ["Delta Scuti star", "pulsating", "A star somewhat hotter than the Sun that pulsates every few hours, with small changes in brightness."],
+  RRc:   ["RR Lyrae star, overtone type", "pulsating", "An old star vibrating in a fast mode. Its light curve is smooth, close to a sine wave."],
+  RR:    ["RR Lyrae star", "pulsating", "An old star that swells and shrinks about twice a day. It brightens quickly and fades slowly."],
+  CEPII: ["Type II Cepheid", "pulsating", "An old, low-mass star that pulsates like a Cepheid but is fainter at the same period."],
+  CEP:   ["Classical Cepheid", "pulsating", "A young, massive yellow supergiant that pulsates over days to weeks."],
+  SR:    ["Semi-regular variable", "pulsating", "A red giant that pulsates over months, but not in a pattern that repeats exactly."],
+  Mira:  ["Mira variable", "pulsating", "A huge, cool red giant late in its life, pulsating over months to years."],
+  EW:    ["Contact binary", "eclipsing", "Two stars so close that they touch. The brightness changes continuously as the pair turns."],
+  EA:    ["Eclipsing binary, separated", "eclipsing", "Two stars seen edge-on. The light is steady except for sharp dips when one passes in front of the other."],
+  RSCVN: ["RS CVn binary", "spotted", "A close pair in which one star has large dark spots that turn in and out of view."],
+  BYDra: ["BY Draconis star", "spotted", "A cool dwarf star with dark spots. It dims each time the spots rotate into view."],
+};
+const HOW2 = { pulsating: "the star itself swells and shrinks", eclipsing: "one star blocks the other", spotted: "dark spots rotate past" };
+const FILL = 3.7, HOLD = 1.5, STEP = FILL + HOLD, PMIN = 1 / 24, PMAX = 1095;   // seconds; days
+const $ = id => document.getElementById(id);
+const video = /[?&]video=1/.test(location.search);
+if (video) document.documentElement.classList.add("video");
+let D = null, flux = null, t = 0, playing = false, last = 0, drawn = { k: -1, n: 0 }, raf = 0;
+const cv = $("map"), ctx = cv.getContext("2d");
+function fmtP(p) {
+  if (p == null) return "\u2014";
+  if (p < 1) return (p * 24).toFixed(p * 24 < 10 ? 1 : 0) + " h";
+  if (p < 100) return p.toFixed(p < 10 ? 1 : 0) + " d";
+  return Math.round(p) + " d";
+}
+function size() {
+  const w = cv.clientWidth, dpr = Math.min(3, (window.devicePixelRatio || 1) * (video ? 1.6 : 1));
+  const h = Math.round(w * 0.86);
+  cv.style.height = h + "px"; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  drawn = { k: -1, n: 0 };
+}
+function XY(x, y) {
+  const W = cv.width, H = cv.height, pad = 0.045 * W;
+  return [pad + x / 4095 * (W - 2 * pad), H - pad - y / 4095 * (H - 2 * pad)];
+}
+function dots(c, a, b, col, alpha, r) {
+  ctx.fillStyle = col; ctx.globalAlpha = alpha;
+  for (let i = a; i < b; i++) { const [px, py] = XY(c.x[i], c.y[i]); ctx.fillRect(px - r / 2, py - r / 2, r, r); }
+  ctx.globalAlpha = 1;
+}
+function base() {
+  ctx.fillStyle = EC.color("panel"); ctx.fillRect(0, 0, cv.width, cv.height);
+  const r = Math.max(1.5, cv.width / 420);
+  for (const c of D.classes) dots(c, 0, c.n, EC.color("muted"), 0.13, r);
+}
+function label(c, px, py) {
+  const fs = Math.round(cv.width / 30);
+  ctx.font = `700 ${fs}px system-ui, sans-serif`;
+  const w = ctx.measureText(c.code).width + fs * 0.9, h = fs * 1.5;
+  ctx.fillStyle = EC.color("panel"); ctx.globalAlpha = 0.9;
+  ctx.beginPath(); ctx.roundRect(px - w / 2, py - h / 2, w, h, h / 2); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = Math.max(2, fs / 8); ctx.strokeStyle = COLORS[c.code]; ctx.stroke();
+  ctx.fillStyle = EC.color("ink"); ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(c.code, px, py + fs * 0.04);
+}
+function state(time) {
+  const K = D.classes.length, k = Math.min(K, Math.floor(time / STEP));
+  if (k >= K) return { k: K, n: 0, done: true };
+  const u = Math.min(1, (time - k * STEP) / FILL), e = u * u * (3 - 2 * u);
+  return { k, n: Math.round(e * D.classes[k].n), done: false, hold: u >= 1 };
+}
+function render(force) {
+  const s = state(t), r = Math.max(1.5, cv.width / 420);
+  if (force || s.k < drawn.k || (s.k === drawn.k && s.n < drawn.n) || drawn.k < 0) {
+    base();
+    for (let j = 0; j < Math.min(s.k, D.classes.length); j++) dots(D.classes[j], 0, D.classes[j].n, COLORS[D.classes[j].code], 0.5, r);
+    drawn = { k: s.k, n: 0 };
+  }
+  if (s.k > drawn.k) {                                   // finish any classes passed since the last frame
+    for (let j = drawn.k; j < s.k; j++) dots(D.classes[j], j === drawn.k ? drawn.n : 0, D.classes[j].n, COLORS[D.classes[j].code], 0.5, r);
+    drawn = { k: s.k, n: 0 };
+  }
+  if (!s.done && s.n > drawn.n) { dots(D.classes[s.k], drawn.n, s.n, COLORS[D.classes[s.k].code], 0.6, r); drawn.n = s.n; }
+  if (s.done && !drawn.labels) {
+    const fs = Math.round(cv.width / 30), L = D.classes.map(c => { const [x, y] = XY(c.cx, c.cy); ctx.font = `700 ${fs}px system-ui, sans-serif`; return { c, x, y, w: ctx.measureText(c.code).width + fs * 0.9, h: fs * 1.5 }; });
+    for (let it = 0; it < 40; it++) for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
+      const A = L[a], B = L[b], ox = (A.w + B.w) / 2 + 6 - Math.abs(A.x - B.x), oy = (A.h + B.h) / 2 + 5 - Math.abs(A.y - B.y);
+      if (ox > 0 && oy > 0) { const sg = A.y <= B.y ? -1 : 1; A.y += sg * oy / 2; B.y -= sg * oy / 2; }
+    }
+    for (const l of L) label(l.c, l.x, l.y); drawn.labels = true;
+  }
+  if (!s.done) drawn.labels = false;
+  panel(s);
+}
+let shown = null;
+function panel(s) {
+  const root = $("wrap");
+  if (s.done) {
+    if (shown !== "end") {
+      shown = "end"; root.style.setProperty("--cl", "var(--acc)"); root.classList.add("idle");
+      $("cap").textContent = "the finished map"; $("count").textContent = "25,565 stars";
+      $("code").textContent = "11"; $("name").textContent = "classes of variable star";
+      $("how").textContent = "\u00a0"; $("how2").textContent = "\u00a0"; $("per").textContent = "\u00a0";
+      $("anim").className = "anim"; $("anim").style.backgroundImage = "none"; $("cur").className = "cur"; $("lcp").setAttribute("points", "");
+      $("say").textContent = "Stars that vary for the same physical reason end up together. The method was never told the classes; the groups come from the shapes of the light curves.";
+      $("dot").style.display = "none"; chips(-1);
+    }
+    return;
+  }
+  const c = D.classes[s.k], inf = INFO[c.code];
+  if (shown !== c.code) {
+    shown = c.code; root.style.setProperty("--cl", COLORS[c.code]); root.classList.remove("idle");
+    $("cap").textContent = "the kind of star being added";
+    $("code").textContent = c.code; $("name").textContent = inf[0];
+    $("how").textContent = inf[1]; $("how2").textContent = HOW2[inf[1]];
+    $("say").textContent = inf[2];
+    const a = $("anim"); a.style.backgroundImage = `url(../schematics/${c.code}.jpg)`; a.style.backgroundSize = "calc(24 * var(--w)) 100%";
+    a.className = "anim"; void a.offsetWidth; a.className = "anim on";
+    const cu = $("cur"); cu.className = "cur"; void cu.offsetWidth; cu.className = "cur on";
+    const fl = flux && flux[c.code];
+    if (fl) {
+      const lo = Math.min(...fl), sp = (Math.max(...fl) - lo) || 1, pts = [];
+      for (let k = 0; k <= fl.length; k++) pts.push(`${(k / fl.length * 176).toFixed(1)},${(30 - (fl[k % fl.length] - lo) / sp * 26).toFixed(1)}`);
+      $("lcp").setAttribute("points", pts.join(" "));
+    }
+    $("dot").style.display = ""; chips(s.k);
+  }
+  const i = Math.max(0, Math.min(c.n - 1, s.n - 1));
+  const p = s.hold ? c.pmed : (c.p[i] ?? c.pmed);
+  $("count").textContent = s.hold ? `${c.n.toLocaleString()} stars \u00b7 typical period` : `star ${Math.max(1, s.n).toLocaleString()} of ${c.n.toLocaleString()}`;
+  $("per").textContent = fmtP(p);
+  const f = Math.max(0, Math.min(1, Math.log(p / PMIN) / Math.log(PMAX / PMIN)));
+  $("dot").style.left = (f * 100).toFixed(2) + "%";
+}
+function chips(k) { document.querySelectorAll("#chips button").forEach((b, j) => b.classList.toggle("cur", j === k)); }
+function setPlaying(v) {
+  playing = v; $("wrap").classList.toggle("paused", !v);
+  const end = D && t >= D.classes.length * STEP;
+  $("play").textContent = v ? "Pause" : (end ? "Play again" : (t > 0 ? "Continue" : "Play"));
+  if (v) { last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
+}
+function tick(now) {
+  if (!playing) return;
+  t += Math.min(0.1, (now - last) / 1000); last = now;
+  render(false);
+  if (t >= D.classes.length * STEP + 0.3) { setPlaying(false); return; }
+  raf = requestAnimationFrame(tick);
+}
+async function init() {
+  const [d, s] = await Promise.all([fetch("tour.json").then(r => r.json()), fetch("../schematics/schematics.json").then(r => r.ok ? r.json() : null).catch(() => null)]);
+  D = d; flux = s && s.flux;
+  const ch = $("chips");
+  D.classes.forEach((c, j) => {
+    const b = document.createElement("button"); b.textContent = c.code; b.style.setProperty("--c", COLORS[c.code]);
+    b.title = INFO[c.code][0];
+    b.onclick = () => { t = j * STEP + 0.001; shown = null; render(true); setPlaying(true); };
+    ch.appendChild(b);
+  });
+  size(); base(); $("wrap").classList.add("paused");
+  $("play").onclick = () => { if (!playing && t >= D.classes.length * STEP) { t = 0; shown = null; render(true); } setPlaying(!playing); };
+  $("restart").onclick = () => { t = 0; shown = null; render(true); setPlaying(true); };
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { size(); if (t > 0) render(true); else base(); }, 120); });
+  document.addEventListener("ec-theme", () => { drawn = { k: -1, n: 0 }; if (t > 0) render(true); else base(); });
+  window.tourReady = true;
+  if (video) setTimeout(() => setPlaying(true), 800);
+}
+init();
+</script>
+</body>
+</html>
