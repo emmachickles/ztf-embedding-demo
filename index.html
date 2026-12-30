@@ -87,16 +87,29 @@
   .cl-x:hover { color: var(--ink); background: var(--line); }
   .cl-card p { margin: 6px 0 0; }
   .cl-card .cl-fine { color: var(--muted); font-size: 11px; margin-top: 5px; }
-  .cl-anim { width: 220px; height: 137.5px; border-radius: 6px; background-color: #000; background-repeat: no-repeat; }
-  .cl-anim.run { animation: cl-run 5s steps(var(--n, 24)) infinite; }
-  @keyframes cl-run { to { background-position-x: calc(var(--n, 24) * -220px); } }
+  .cl-anim { display: block; width: 220px; height: 137.5px; border-radius: 6px; background: #05070c; }
   .cl-lc { position: relative; width: 220px; height: 44px; margin-top: 5px; }
-  .cl-lc svg { display: block; }
-  .cl-cur { position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; background: var(--cl, #888); opacity: .9; }
-  .cl-cur.run { animation: cl-cur 5s linear infinite; }
-  @keyframes cl-cur { to { left: 100%; } }
+  .cl-lc svg { display: block; width: 100%; height: 100%; }
+  .cl-cur { position: absolute; top: 0; bottom: 0; left: 0; width: 1.5px; background: var(--cl, #888); opacity: .9; will-change: transform; }
+  @media (max-width: 700px) {
+    .cl-card { position: relative; width: auto; margin: 6px 0 2px; padding: 7px 9px; font-size: 12.5px; line-height: 1.32; box-shadow: none; }
+    .cl-body { display: grid; grid-template-columns: 124px 1fr; gap: 9px; align-items: start; }
+    .cl-card .cl-anim { width: 124px; height: 77.5px; }
+    .cl-card .cl-lc { width: 124px; height: 30px; margin-top: 3px; }
+    .cl-card .cl-axis { display: none; }
+    .cl-card h4 { margin-bottom: 4px; font-size: 13.5px; }
+    .cl-card .cl-txt p { margin-top: 0; }
+    .cl-card .cl-fine { font-size: 10px; margin-top: 3px; }
+    .cl-tour { margin-top: 5px; padding-top: 5px; }
+    .cl-prog { margin-top: 4px; }
+  }
+  .cl-tour { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+  .cl-tour span { flex: 1; text-align: center; }
+  .cl-tour button { font: inherit; color: var(--ink); background: none; border: 1px solid var(--line2); border-radius: 6px; padding: 4px 9px; cursor: pointer; min-height: 30px; }
+  .cl-tour button:hover { background: var(--line); }
+  .cl-prog { height: 2px; background: var(--line); margin-top: 6px; border-radius: 2px; overflow: hidden; }
+  .cl-prog i { display: block; height: 100%; width: 100%; background: var(--cl, #888); transform-origin: left; transform: scaleX(0); will-change: transform; }
   .cl-axis { color: var(--muted); font-size: 10.5px; display: flex; justify-content: space-between; }
-  @media (prefers-reduced-motion: reduce) { .cl-anim.run, .cl-cur.run { animation: none; } }
   .info-card { background: var(--panel); border: 1px solid var(--line2); border-radius: 8px;
                padding: 12px; flex-shrink: 0; }
   .info-card h3 { font-size: 13px; color: var(--acc); margin-bottom: 6px; }
@@ -266,7 +279,6 @@
     <h1>ZTF Light Curve Embedding Explorer</h1>
     <p>Self-supervised transformer (z<sub>sig</sub>) on the Chen+2020 catalog (~25 K periodic variables, 11 types). Click a point to see its raw or phase-folded light curve and Gaia HR-diagram position.</p>
   </div>
-  <a class="repo-link" href="tour/" title="A one-minute guided tour of the map, one class of star at a time" style="margin-right:10px;">&#9656; One-minute tour</a>
   <a class="repo-link" href="series/" title="The full demo series and what each chapter answers" style="margin-right:10px;">&#9656; Demo series</a>
   <a class="repo-link" href="https://github.com/emmachickles/ztf-embedding-demo" target="_blank" rel="noopener">View on GitHub &#8599;</a>
 </header>
@@ -375,6 +387,7 @@
           <option value="agent_vetted">Agent-vetted label (1=anomaly / 0=normal)</option>
         </optgroup>
       </select>
+      <button id="tour-btn" title="Highlight each class of star in turn, with a short explanation. Runs once and can be stopped at any time.">&#9656; Tour the classes</button>
       <button id="presets-btn" title="Jump to a canonical example of each variability class — useful for a guided demo">Examples</button>
       <button id="random-btn" title="Show a random source">Random source</button>
       <button id="more-btn" aria-expanded="false" aria-controls="more-ctl" title="Layer, search by position, anomaly tools, model details">More options</button>
@@ -751,37 +764,45 @@ function activePeriod(p) {
   return undefined;
 }
 
+let colsResolve; const colsReady = new Promise(r => { colsResolve = r; });
 async function init() {
-  const [pts, mf, hr, kn, pl, hrcd, prb, plp, ff] = await Promise.all([
-    fetch("points.json").then(r => r.json()),
+  // Stage 1: only what the opening map needs (class, period, map position).
+  const [core, mf] = await Promise.all([
+    fetch("core.json").then(r => r.json()),
     fetch("manifest.json").then(r => r.json()),
+  ]);
+  manifest = mf;
+  points = core.vt.map((c, i) => ({ idx: i, posIdx: i, var_type: core.classes[c], period: core.period[i] }));
+  pointsByIdx = new Map(points.map(p => [p.idx, p]));
+  perLayerUmap = { names: core.layers, coords: core.layers.map((_, i) => i === core.fold ? core.x.map((x, j) => [x, core.y[j]]) : null) };
+  populateLayerDropdown();
+  const stageSel = ["layer-select", "color-select", "view-select"].map(id => document.getElementById(id));
+  stageSel.forEach(e => { e.disabled = true; });
+  if (perLayerUmap.names.includes(FOLD_VIEW)) {
+    currentLayer = FOLD_VIEW;
+    document.getElementById("layer-select").value = FOLD_VIEW;
+  }
+  document.getElementById("loading").style.display = "none";
+  renderScatter("var_type");
+  clTourAuto();
+  // Stage 2: everything else, in the background while the map is already usable.
+  const [cols, hr, hrcd, prb, plp, ff] = await Promise.all([
+    fetch("points_cols.json").then(r => r.json()),
     fetch("hr_background.json").then(r => r.json()),
-    fetch("knn.json").then(r => r.ok ? r.json() : null).catch(() => null),
-    fetch("per_layer_umap.json").then(r => r.ok ? r.json() : null).catch(() => null),
     fetch("hr_class_density.json").then(r => r.ok ? r.json() : null).catch(() => null),
     fetch("probe_predictions.json").then(r => r.ok ? r.json() : null).catch(() => null),
     fetch("per_layer_probe.json").then(r => r.ok ? r.json() : null).catch(() => null),
     fetch("fourier_freqs.json").then(r => r.ok ? r.json() : null).catch(() => null),
   ]);
+  for (const [k, arr] of Object.entries(cols.cols)) for (let i = 0; i < points.length; i++) points[i][k] = arr[i];
   hrClassDensity = hrcd;
   probePredictions = prb;
   perLayerProbe = plp;
   fourierFreqs = ff;
-  points = pts;
-  // Add positional index so per-layer coord lookups are O(1)
-  points.forEach((p, i) => { p.posIdx = i; });
-  pointsByIdx = new Map(pts.map(p => [p.idx, p]));
-  manifest = mf;
   hrGrid = hr;
-  knn = kn;
-  perLayerUmap = pl;
-  populateLayerDropdown();
-  // Open on the period-fold view when it is available.
-  if (perLayerUmap && perLayerUmap.names.includes(FOLD_VIEW)) {
-    currentLayer = FOLD_VIEW;
-    document.getElementById("layer-select").value = FOLD_VIEW;
-    await applyViewExtras(FOLD_VIEW);
-  }
+  stageSel.forEach(e => { e.disabled = false; });
+  colsResolve();
+  if (currentLayer === FOLD_VIEW) await applyViewExtras(FOLD_VIEW);
   drawPLBackdrop();
   galaxyBackdrop = buildGalaxyBackdrop();
   // Left-side panels (only render if data available; element exists either way)
@@ -796,8 +817,6 @@ async function init() {
   updateProbeMeter(currentLayer);
   drawFourierFreqs();
   setupPanelControls();
-  document.getElementById("loading").style.display = "none";
-  renderScatter("var_type");
   drawHRBackdrop();
   initAnomLab();
   document.getElementById("color-select").addEventListener("change", e => {
@@ -829,12 +848,14 @@ async function init() {
   document.getElementById("hl-anom-model").addEventListener("change", () => {
     if (highlightAnom) applyAnomHighlight();
   });
-  document.getElementById("layer-select").addEventListener("change", e => {
+  document.getElementById("layer-select").addEventListener("change", async e => {
     const newLayer = e.target.value;
     if (newLayer === currentLayer) return;
     currentLayer = newLayer;
     updateProbeMeter(currentLayer);
     applyViewExtras(currentLayer);
+    await ensureLayer(newLayer);
+    if (currentLayer !== newLayer) return;
     // Layer-toggle is meaningful only in UMAP view. Re-render via the same
     // path as a color-by change so axes get rebuilt cleanly — Plotly.animate
     // on scattergl can leave the trace data in an inconsistent state when
@@ -1931,6 +1952,17 @@ function viewXY(p, view) {
   return [p.x, p.y];
 }
 
+// Map coordinates of a layer are fetched the first time that layer is chosen.
+async function ensureLayer(name) {
+  if (!perLayerUmap || name === "default") return;
+  const i = perLayerUmap.names.indexOf(name);
+  if (i < 0 || perLayerUmap.coords[i]) return;
+  try {
+    const d = await fetch(`umap/${i}.json`).then(r => r.json());
+    perLayerUmap.coords[i] = d.x.map((x, j) => [x, d.y[j]]);
+  } catch (e) { console.warn("layer coordinates missing", name, e); }
+}
+
 // The period-fold view has its own neighbour lists and a note saying what it is.
 const FOLD_VIEW = "z_sig + period-fold features (period found by Lomb–Scargle)";
 let knnBase = null, knnFold = null;
@@ -1940,7 +1972,9 @@ async function applyViewExtras(layer) {
   note.hidden = !fold;
   if (fold) note.textContent = "This view is a hybrid: the transformer's z_sig plus hand-built features of the light curve folded on its period. "
     + "The period is found from the light curve by Lomb–Scargle; nothing from the catalogue goes in. Linear-probe accuracy 72.0%, against 57.0% for z_sig alone.";
-  if (knnBase === null) knnBase = knn;
+  if (!fold && !knnBase) {
+    try { knnBase = await fetch("knn.json").then(r => r.ok ? r.json() : null); } catch (e) { knnBase = null; }
+  }
   if (fold && !knnFold) {
     try { knnFold = await fetch("knn_period_fold.json").then(r => r.ok ? r.json() : null); } catch (e) { knnFold = null; }
   }
@@ -2264,7 +2298,7 @@ const VAR_TYPE_PLAIN = {
   RSCVN: ["RS CVn binary", "A close pair of stars in which one has large dark spots. The brightness varies as the spots turn in and out of view."],
   BYDra: ["BY Draconis star", "A cool dwarf star with dark spots. It dims each time the spots rotate into view."],
 };
-let clSchem = null, clSchemTried = false, clCenters = null, clOpen = null, clCloseTimer = null;
+let clCenters = null, clOpen = null, clCloseTimer = null;
 function clActive() { return currentView === "umap" && currentColorBy === "var_type" && !!points; }
 function clComputeCenters() {
   // Densest spot of each class in the current map (a median can fall between two clumps).
@@ -2302,8 +2336,10 @@ function clLayer() {
     L = document.createElement("div"); L.className = "cl-layer"; div.appendChild(L);
     div.on && div.on("plotly_afterplot", () => clRefresh(false));
     div.on && div.on("plotly_relayouting", () => clRefresh(false));
-    document.addEventListener("keydown", e => { if (e.key === "Escape") clCloseCard(); });
-    document.addEventListener("pointerdown", e => { if (clOpen && !e.target.closest(".cl-label, .cl-card")) clCloseCard(); });
+    div.on && div.on("plotly_hover", () => clTourPause(true));        // hovering a star pauses the tour
+    div.on && div.on("plotly_unhover", () => clTourPause(false));
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { clTourStop(); clCloseCard(); } });
+    document.addEventListener("pointerdown", e => { if (clOpen && !e.target.closest(".cl-label, .cl-card, #tour-btn")) { clTourStop(); clCloseCard(); } });
   }
   return L;
 }
@@ -2311,9 +2347,10 @@ function clRefresh(recompute) {
   const div = document.getElementById("scatter");
   if (!div || !div._fullLayout) return;
   const L = clLayer();
-  if (!clActive()) { L.style.display = "none"; clCloseCard(); return; }
+  const tb = document.getElementById("tour-btn"); if (tb) tb.hidden = !clActive();
+  if (!clActive()) { L.style.display = "none"; clTourStop(); clCloseCard(); return; }
   L.style.display = "";
-  if (recompute || !clCenters) { clCenters = clComputeCenters(); clCloseCard(); }
+  if (recompute || !clCenters) { clCenters = clComputeCenters(); clTourStop(); clCloseCard(); clHighlight.cur = null; }
   const fl = div._fullLayout, xa = fl.xaxis, ya = fl.yaxis;
   if (!xa || !ya || !xa.l2p) return;
   const items = [];
@@ -2323,9 +2360,9 @@ function clRefresh(recompute) {
       el = document.createElement("button"); el.type = "button"; el.className = "cl-label"; el.dataset.vt = vt;
       el.textContent = vt; el.style.setProperty("--cl", VAR_TYPE_COLORS[vt] || "#888");
       el.setAttribute("aria-label", (VAR_TYPE_PLAIN[vt] || [vt])[0] + ": show what this class is");
-      el.addEventListener("click", e => { e.stopPropagation(); (clOpen === vt) ? clCloseCard() : clOpenCard(vt); });
-      el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") { clearTimeout(clCloseTimer); clOpenCard(vt); } });
-      el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clCloseSoon(); });
+      el.addEventListener("click", e => { e.stopPropagation(); const was = clOpen === vt && !clTour; clTourStop(); was ? clCloseCard() : clOpenCard(vt); });
+      el.addEventListener("pointerenter", e => { if (e.pointerType === "mouse" && !clTour) { clearTimeout(clCloseTimer); clOpenCard(vt); } });
+      el.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !clTour) clCloseSoon(); });
       L.appendChild(el);
     }
     const [x, y] = clCenters[vt];
@@ -2354,41 +2391,212 @@ function clCloseSoon() { clearTimeout(clCloseTimer); clCloseTimer = setTimeout(c
 function clCloseCard() {
   clearTimeout(clCloseTimer);
   const L = document.querySelector("#scatter > .cl-layer"); if (!L) return;
-  const c = L.querySelector(".cl-card"); if (c) c.remove();
+  const c = document.querySelector(".cl-card"); if (c) c.remove();
   L.querySelectorAll(".cl-label.open").forEach(e => e.classList.remove("open"));
   clOpen = null;
+  clHighlight(null);
 }
-async function clOpenCard(vt) {
+// Schematics are drawn live on a canvas (no image files): smooth at the screen's refresh rate.
+const CL_SCHEM = {
+  DSCT:  { k: "puls", r: .22, dr: .03, hot: "#ffffff", cool: "#dbe6ff", lo: .86, shape: "multi" },
+  RRc:   { k: "puls", r: .27, dr: .05, hot: "#f6f8ff", cool: "#ffe3ad", lo: .62, shape: "sin" },
+  RR:    { k: "puls", r: .29, dr: .09, hot: "#fff6e0", cool: "#ffc470", lo: .42, shape: "saw" },
+  CEPII: { k: "puls", r: .34, dr: .07, hot: "#fff0c4", cool: "#ffa64a", lo: .45, shape: "bump" },
+  CEP:   { k: "puls", r: .38, dr: .07, hot: "#fff2bc", cool: "#ffb347", lo: .5,  shape: "saw2" },
+  SR:    { k: "puls", r: .42, dr: .05, hot: "#ff8f52", cool: "#c2331f", lo: .55, shape: "semi" },
+  Mira:  { k: "puls", r: .44, dr: .1,  hot: "#ff9d57", cool: "#8f1d14", lo: .1,  shape: "sin" },
+  EA:    { k: "bin", rA: .2, rB: .14, a: .56, sA: 1, sB: .45, cA: "#eaf1ff", cB: "#ffb45e", tilt: .025 },
+  EW:    { k: "bin", rA: .2, rB: .17, a: .35, sA: 1, sB: .92, cA: "#ffd98a", cB: "#ffcf7a", tilt: .02 },
+  RSCVN: { k: "bin", rA: .2, rB: .11, a: .5, sA: 1, sB: .6, cA: "#ff9a4d", cB: "#ffe9b8", tilt: .17,
+           spots: [[-.5, .25, .34], [.35, -.3, .26], [2.6, .1, .2]] },
+  BYDra: { k: "spot", r: .3, c: "#ff7f45", spots: [[-.4, .2, .36], [.5, -.35, .28], [2.2, .3, .22]] },
+};
+const clSm = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
+function clMix(a, b, t) {
+  const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16), m = (s) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
+  return `rgb(${m(16)},${m(8)},${m(0)})`;
+}
+function clShape(shape, ph) {              // 1 = brightest, 0 = faintest
+  const c = Math.cos, P = 2 * Math.PI;
+  if (shape === "sin") return .5 + .5 * c(P * ph);
+  if (shape === "saw") { const q = (ph + .5) % 1; return q < .82 ? 1 - Math.pow(q / .82, .75) : clSm((q - .82) / .18); }
+  if (shape === "saw2") { const q = (ph + .5) % 1; return q < .7 ? 1 - q / .7 : clSm((q - .7) / .3); }
+  if (shape === "bump") { const q = (ph + .5) % 1; const b = q < .72 ? 1 - Math.pow(q / .72, 1.2) : clSm((q - .72) / .28); return Math.min(1, b + .16 * Math.exp(-Math.pow((q - .33) / .09, 2))); }
+  if (shape === "multi") return .5 + .33 * c(P * 3 * ph) + .17 * c(P * 4 * ph);
+  if (shape === "semi") return .5 + .28 * c(P * 2 * ph) + .22 * c(P * 3 * ph + 1.1);
+  return 1;
+}
+function clOverlap(d, r1, r2) {            // area shared by two discs
+  if (d >= r1 + r2) return 0;
+  if (d <= Math.abs(r1 - r2)) return Math.PI * Math.min(r1, r2) ** 2;
+  const a = Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)), b = Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2));
+  return r1 * r1 * (a - Math.sin(2 * a) / 2) + r2 * r2 * (b - Math.sin(2 * b) / 2);
+}
+function clSpotDim(spots, turn) {          // fraction of light removed by spots facing us
+  let d = 0;
+  for (const [lon, lat, rad] of spots) { const mu = Math.cos(lat) * Math.cos(lon + turn); if (mu > 0) d += .9 * rad * rad * mu * (.55 + .45 * mu); }
+  return d;
+}
+function clBinGeom(S, ph) {
+  const th = 2 * Math.PI * (ph + .25), s = Math.sin(th), c = Math.cos(th), mA = .42, mB = .58;
+  return { th, xA: -S.a * mA * s, yA: S.tilt * mA / .5 * c, xB: S.a * mB * s, yB: -S.tilt * mB / .5 * c, bFront: c > 0 };
+}
+function clFlux(vt, ph) {                  // brightness of the schematic, arbitrary units
+  const S = CL_SCHEM[vt];
+  if (S.k === "puls") return S.lo + (1 - S.lo) * clShape(S.shape, ph);
+  if (S.k === "spot") return 1 - clSpotDim(S.spots, 2 * Math.PI * ph);
+  const g = clBinGeom(S, ph), ov = clOverlap(Math.hypot(g.xA - g.xB, g.yA - g.yB), S.rA, S.rB);
+  let fA = S.sA * (Math.PI * S.rA * S.rA - (g.bFront ? ov : 0)), fB = S.sB * (Math.PI * S.rB * S.rB - (g.bFront ? 0 : ov));
+  if (S.spots) fA *= 1 - clSpotDim(S.spots, g.th);
+  return fA + fB;
+}
+function clStar(ctx, x, y, r, col, glow) {
+  let g = ctx.createRadialGradient(x, y, r * .9, x, y, r * 2.3);
+  g.addColorStop(0, col.replace("rgb", "rgba").replace(")", `,${.34 * glow})`)); g.addColorStop(1, col.replace("rgb", "rgba").replace(")", ",0)"));
+  ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.3, 0, 7); ctx.fill();
+  ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#05070c"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  g = ctx.createRadialGradient(x - r * .12, y - r * .12, 0, x, y, r);
+  g.addColorStop(0, "rgba(255,255,255,.75)"); g.addColorStop(.55, "rgba(255,255,255,.12)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.globalAlpha = .45 + .55 * glow; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  ctx.globalAlpha = .5 * (.45 + .55 * glow); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  g = ctx.createRadialGradient(x, y, r * .55, x, y, r); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.5)");
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+function clSpots(ctx, x, y, r, spots, turn) {
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.clip();
+  for (const [lon, lat, rad] of spots) {
+    const l = lon + turn, mu = Math.cos(lat) * Math.cos(l); if (mu <= .02) continue;
+    const sx = r * Math.cos(lat) * Math.sin(l), sy = -r * Math.sin(lat);
+    ctx.save(); ctx.translate(x + sx, y + sy); ctx.rotate(Math.atan2(sy, sx)); ctx.scale(mu, 1);
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rad * r);
+    g.addColorStop(0, "rgba(20,6,2,.8)"); g.addColorStop(.6, "rgba(30,10,4,.62)"); g.addColorStop(1, "rgba(30,10,4,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rad * r, 0, 7); ctx.fill(); ctx.restore();
+  }
+  ctx.restore();
+}
+function clDraw(cv, vt, ph) {
+  const S = CL_SCHEM[vt], ctx = cv.getContext("2d"), W = cv.width, H = cv.height, u = H, cx = W / 2, cy = H / 2;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  ctx.fillStyle = "#05070c"; ctx.fillRect(0, 0, W, H);
+  if (S.k === "puls") {
+    const b = clShape(S.shape, ph), r = S.r + S.dr * (.5 - b);
+    clStar(ctx, cx, cy, r * u, clMix(S.cool, S.hot, b), S.lo + (1 - S.lo) * b);
+  } else if (S.k === "spot") {
+    clStar(ctx, cx, cy, S.r * u, clMix(S.c, S.c, 0), 1); clSpots(ctx, cx, cy, S.r * u, S.spots, 2 * Math.PI * ph);
+  } else {
+    const g = clBinGeom(S, ph);
+    const A = () => { clStar(ctx, cx + g.xA * u, cy + g.yA * u, S.rA * u, clMix(S.cA, S.cA, 0), 1); if (S.spots) clSpots(ctx, cx + g.xA * u, cy + g.yA * u, S.rA * u, S.spots, g.th); };
+    const B = () => clStar(ctx, cx + g.xB * u, cy + g.yB * u, S.rB * u, clMix(S.cB, S.cB, 0), S.sB);
+    if (g.bFront) { A(); B(); } else { B(); A(); }
+  }
+}
+const CL_CYCLE = 4500, CL_TOUR_STEP = 9000;   // ms per schematic cycle; ms per class in the tour
+function clAnimate(card, vt) {
+  const cv = card.querySelector("canvas.cl-anim"), cur = card.querySelector(".cl-cur"), prog = card.querySelector(".cl-prog i");
+  const dpr = Math.min(3, window.devicePixelRatio || 1); const cw = cv.clientWidth || 220, lw = (cur && cur.parentNode.clientWidth) || cw;
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(cw * .625 * dpr);
+  const still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, t0 = performance.now();
+  const frame = now => {
+    if (!cv.isConnected) return;
+    const ph = still ? 0 : ((now - t0) / CL_CYCLE) % 1;
+    clDraw(cv, vt, ph);
+    if (cur) cur.style.transform = `translateX(${ph * lw}px)`;
+    if (prog && clTour && !clTour.paused) prog.style.transform = `scaleX(${Math.min(1, (now - clTour.t0) / CL_TOUR_STEP)})`;
+    if (!still || (prog && clTour)) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+// Dim every class but one in the map (null restores all).
+function clHighlight(vt) {
+  const div = document.getElementById("scatter"); if (!div || !div.data) return;
+  const idx = [], op = [];
+  div.data.forEach((t, i) => { const m = t.type === "scattergl" && /^(\w+) \(/.exec(t.name || ""); if (m && VAR_TYPE_COLORS[m[1]]) { idx.push(i); op.push(vt == null ? 0.55 : (m[1] === vt ? 0.9 : 0.05)); } });
+  if (!idx.length || clHighlight.cur === vt) return;
+  clHighlight.cur = vt;
+  try { Plotly.restyle(div, { "marker.opacity": op }, idx); } catch (e) {}
+}
+function clOpenCard(vt) {
   if (clOpen === vt) return;
   clCloseCard();
   const L = clLayer(); clOpen = vt;
   const lab = L.querySelector(`.cl-label[data-vt="${vt}"]`); if (lab) lab.classList.add("open");
-  if (!clSchemTried) {
-    clSchemTried = true;
-    try { clSchem = await fetch("schematics/schematics.json").then(r => r.ok ? r.json() : null); } catch (e) { clSchem = null; }
-    if (clOpen !== vt) return;
-  }
   const [name, text] = VAR_TYPE_PLAIN[vt] || [vt, VAR_TYPE_BIOS[vt] || ""];
   const card = document.createElement("div"); card.className = "cl-card"; card.setAttribute("role", "dialog");
   card.style.setProperty("--cl", VAR_TYPE_COLORS[vt] || "#888");
   let h = `<button type="button" class="cl-x" aria-label="Close">&times;</button><h4>${name} <span style="color:var(--muted);font-weight:400">(${vt})</span></h4>`;
-  const fl = clSchem && clSchem.flux && clSchem.flux[vt];
-  if (fl) {
-    const n = fl.length, lo = Math.min(...fl), hi = Math.max(...fl), sp = (hi - lo) || 1;
-    const pts = [];
-    for (let k = 0; k <= n; k++) pts.push(`${(k / n * 220).toFixed(1)},${(38 - (fl[k % n] - lo) / sp * 32).toFixed(1)}`);
-    h += `<div class="cl-anim run" style="--n:${n};background-image:url(schematics/${vt}.jpg);background-size:${n * 220}px 137.5px"></div>`
-      + `<div class="cl-lc"><svg width="220" height="44" viewBox="0 0 220 44" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><div class="cl-cur run"></div></div>`
-      + `<div class="cl-axis"><span>brightness of the schematic over one cycle</span></div>`;
-  }
-  h += `<p>${text}</p><div class="cl-fine">Schematic only: not to scale, changes exaggerated.</div>`;
+  if (CL_SCHEM[vt]) {
+    const n = 110, fl = []; for (let k = 0; k <= n; k++) fl.push(clFlux(vt, k / n));
+    const lo = Math.min(...fl), hi = Math.max(...fl), sp = (hi - lo) || 1;
+    const pts = fl.map((f, k) => `${(k / n * 220).toFixed(1)},${(38 - (f - lo) / sp * 32).toFixed(1)}`);
+    h += `<div class="cl-body"><div class="cl-fig"><canvas class="cl-anim" aria-hidden="true"></canvas>`
+      + `<div class="cl-lc"><svg viewBox="0 0 220 44" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.join(" ")}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="cl-cur"></div></div>`
+      + `<div class="cl-axis"><span>brightness of the schematic over one cycle</span></div></div>`;
+  } else h += `<div class="cl-body">`;
+  h += `<div class="cl-txt"><p>${text}</p><div class="cl-fine">Schematic only: not to scale, changes exaggerated.</div></div></div>`;
+  if (clTour) h += `<div class="cl-prog"><i></i></div><div class="cl-tour"><button type="button" data-t="-1" aria-label="Previous class">&#8249;</button><span>${clTour.i + 1} of ${CL_TOUR_ORDER.length}</span><button type="button" data-t="1" aria-label="Next class">&#8250;</button><button type="button" data-t="0">Stop</button></div>`;
   card.innerHTML = h;
-  card.querySelector(".cl-x").addEventListener("click", e => { e.stopPropagation(); clCloseCard(); });
+  card.querySelector(".cl-x").addEventListener("click", e => { e.stopPropagation(); clTourStop(); clCloseCard(); });
+  card.querySelectorAll(".cl-tour button").forEach(bn => bn.addEventListener("click", e => {
+    e.stopPropagation(); const d = +bn.dataset.t;
+    if (!d) { clTourStop(); clCloseCard(); } else clTourGo(clTour.i + d);
+  }));
   card.addEventListener("pointerenter", () => clearTimeout(clCloseTimer));
-  card.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") clCloseSoon(); });
-  L.appendChild(card);
-  clPlaceCard();
+  card.addEventListener("pointerleave", e => { if (e.pointerType === "mouse" && !clTour) clCloseSoon(); });
+  if (window.innerWidth < 700) {                              // phone: card sits under the map, so the map stays clear
+    const sc = document.getElementById("scatter");
+    let dock = document.getElementById("cl-dock");
+    if (!dock) {
+      dock = document.createElement("div"); dock.id = "cl-dock"; dock.style.flex = "0 0 auto";
+      sc.style.flex = "0 0 " + sc.offsetHeight + "px";       // keep the map its size; the page grows instead
+      for (let e = sc.parentElement; e && e !== document.body; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.overflowY !== "visible" || parseFloat(cs.height) < e.scrollHeight + 400) { e.style.height = "auto"; e.style.maxHeight = "none"; e.style.overflow = "visible"; }
+      }
+      sc.insertAdjacentElement("afterend", dock);
+    }
+    dock.appendChild(card);
+    const r = card.getBoundingClientRect();
+    if (r.bottom > window.innerHeight && !(clTour && clTour.auto)) window.scrollBy({ top: Math.min(r.bottom - window.innerHeight + 8, sc.getBoundingClientRect().top - 4), behavior: "smooth" });
+  } else { L.appendChild(card); clPlaceCard(); }
+  clHighlight(vt);
+  if (CL_SCHEM[vt]) clAnimate(card, vt);
 }
+// Tour: highlight each class in turn. Starts only from the button; runs once.
+const CL_TOUR_ORDER = ["DSCT", "RRc", "RR", "CEPII", "CEP", "SR", "Mira", "EW", "EA", "RSCVN", "BYDra"];
+let clTour = null;
+function clTourBtn() { const b = document.getElementById("tour-btn"); if (b) b.innerHTML = clTour ? "&#9632; Stop tour" : "&#9656; Tour the classes"; }
+function clTourStop() { if (!clTour) return; clearTimeout(clTour.timer); clTour = null; clTourBtn(); }
+function clTourGo(i) {
+  if (!clTour) return;
+  clearTimeout(clTour.timer);
+  const order = CL_TOUR_ORDER.filter(v => clCenters && clCenters[v]);
+  if (i < 0) i = 0;
+  if (i >= order.length) i = 0;                               // keeps cycling until stopped
+  clTour.i = i; clTour.t0 = performance.now(); clTour.paused = false;
+  clOpen = null; clOpenCard(order[i]);
+  clTour.timer = setTimeout(() => clTourGo(i + 1), CL_TOUR_STEP);
+}
+function clTourPause(on) {
+  if (!clTour || !!clTour.paused === on) return;
+  const now = performance.now();
+  if (on) { clearTimeout(clTour.timer); clTour.paused = true; clTour.left = Math.max(600, CL_TOUR_STEP - (now - clTour.t0)); }
+  else { clTour.paused = false; clTour.t0 = now - (CL_TOUR_STEP - clTour.left); clTour.timer = setTimeout(() => clTourGo(clTour.i + 1), clTour.left); }
+  const sp = document.querySelector(".cl-tour span"); if (sp) sp.textContent = `${clTour.i + 1} of ${CL_TOUR_ORDER.length}${on ? " · paused" : ""}`;
+}
+// The tour starts by itself when the page opens, unless the visitor asked for reduced motion.
+function clTourAuto() {
+  if (clTour || !clActive()) return;
+  if (!clCenters) { clTourAuto.n = (clTourAuto.n || 0) + 1; if (clTourAuto.n < 60) setTimeout(clTourAuto, 100); return; }
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  clTour = { i: 0, t0: 0, timer: null, auto: true }; clTourBtn(); clTourGo(0);
+}
+function clTourToggle() {
+  if (clTour) { clTourStop(); clCloseCard(); return; }
+  if (!clActive()) return;
+  clCloseCard(); clTour = { i: 0, t0: 0, timer: null }; clTourBtn(); clTourGo(0);
+}
+document.addEventListener("DOMContentLoaded", () => { const b = document.getElementById("tour-btn"); if (b) b.addEventListener("click", clTourToggle); });
 function clPlaceCard() {
   const L = document.querySelector("#scatter > .cl-layer"); if (!L || !clOpen) return;
   const card = L.querySelector(".cl-card"), lab = L.querySelector(`.cl-label[data-vt="${clOpen}"]`);
@@ -2799,7 +3007,7 @@ async function initPeriodAnim() {
   if (!src) { console.error("period anim source missing"); return; }
   const shardIdx = Math.floor(PERIOD_ANIM_IDX / (manifest.raw_shard_size || 500));
   let shard;
-  try { shard = await loadShard(shardIdx); }
+  try { shard = await loadStar(PERIOD_ANIM_IDX); }
   catch (e) { console.error("period anim shard load failed", e); return; }
   const lc = shard[String(PERIOD_ANIM_IDX)];
   if (!lc) { console.error("period anim LC missing in shard"); return; }
@@ -2921,6 +3129,15 @@ function restartPeriodAnim() {
   setTimeout(playPeriodAnim, 200);
 }
 
+// One small file per star (lc/<shard>/<idx>.json), shaped like a one-star shard.
+const starCache = new Map();
+async function loadStar(idx) {
+  if (starCache.has(idx)) return starCache.get(idx);
+  const data = await fetch(`lc/${String(Math.floor(idx / manifest.raw_shard_size)).padStart(2, "0")}/${idx}.json`).then(r => r.json());
+  starCache.set(idx, data);
+  if (starCache.size > 200) starCache.delete(starCache.keys().next().value);
+  return data;
+}
 async function loadShard(shardIdx) {
   if (lcCache.has(shardIdx)) return lcCache.get(shardIdx);
   const dir = manifest.raw_lightcurves_dir;
@@ -2936,6 +3153,7 @@ async function loadShard(shardIdx) {
 }
 
 async function showSource(idx) {
+  await colsReady;
   const src = pointsByIdx ? pointsByIdx.get(idx) : points.find(p => p.idx === idx);
   if (!src) return;
   currentSource = src;
@@ -3028,7 +3246,7 @@ async function showSource(idx) {
   const shardIdx = Math.floor(idx / manifest.raw_shard_size);
   let shard;
   try {
-    shard = await loadShard(shardIdx);
+    shard = await loadStar(idx);
   } catch (e) {
     console.error("shard fetch failed", shardIdx, e);
     setStatus(`Light curve fetch failed (shard ${shardIdx})`);
@@ -3109,16 +3327,15 @@ async function renderKnnStrip(src) {
   mini.forEach(m => container.appendChild(m.wrap));
 
   // Fetch shards needed (lazy — neighbors usually in a few shards)
-  const shardsNeeded = new Set(mini.map(m => Math.floor(m.np.idx / manifest.raw_shard_size)));
   const shardData = {};
-  for (const s of shardsNeeded) {
-    try { shardData[s] = await loadShard(s); } catch (e) { shardData[s] = null; }
-  }
+  await Promise.all(mini.map(async m => {
+    try { shardData[m.np.idx] = await loadStar(m.np.idx); } catch (e) { shardData[m.np.idx] = null; }
+  }));
 
   // Plot each mini
   mini.forEach(m => {
     const np = m.np;
-    const shard = shardData[Math.floor(np.idx / manifest.raw_shard_size)];
+    const shard = shardData[np.idx];
     if (!shard || !shard[String(np.idx)]) {
       m.plotDiv.innerHTML = `<div class="placeholder" style="font-size:10px">no LC</div>`;
       return;

@@ -83,3 +83,11 @@ manuscript is on arXiv.
 Code is released under the [MIT License](LICENSE). The bundled data products
 are derivatives of public ZTF observations and the Chen et al. 2020 catalog;
 please cite those upstream sources when reusing the data.
+
+## Data layout for fast loading
+
+The page opens from `core.json` (class, period and map position of every star), then loads
+`points_cols.json` (the full star table, one array per column) in the background. Map coordinates of
+other layers are in `umap/<i>.json` and each raw light curve is its own file, `lc/<shard>/<idx>.json`;
+both are fetched on demand. `tools/split_data.py` builds these from `points.json`,
+`per_layer_umap.json` and `lightcurves_raw/`, which are no longer served (see the git history).
